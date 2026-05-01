@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="content">
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    {% for message in messages %}
+    <p>{{ message }}</p>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form id="register_form" action={{ url_for('register') }} method="POST">
+        <label for="first_name">First name:</label>
+        <input type="text" id="first_name" name="first_name" value="{{ first_name|default('') }}"><br>
+
+        <label for=" last_name">Last name:</label>
+        <input type="text" id="last_name" name="last_name" value="{{ last_name|default('') }}"><br>
+
+        <label for="email">Email: </label>
+        <input type="text" id="email" name="email" value="{{ email|default('') }}"><br>
+        <p id="email_error" style="color: red;"></p>
+
+        <label for="password">Password: </label>
+        <input type="password" id="password" name="password"><br>
+
+        <input type="submit" id="submit_button" value="Register" disabled>
+    </form>
+</main>
+
+<script>
+    const emailInput = document.getElementById('email');
+    const emailError = document.getElementById('email_error');
+    const submitButton = document.getElementById('submit_button');
+    const registerForm = document.getElementById('register_form');
+
+    let emailIsUnique = false;
+    let debounceTimer = null;
+
+    function isValidEmail(email) {
+        const pattern = /^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
+        return pattern.test(email);
+    }
+
+    function showEmailError(message) {
+        emailError.textContent = message;
+        emailError.style.display = 'block';
+        submitButton.disabled = true;
+        emailIsUnique = false;
+    }
+
+    function clearEmailError() {
+        emailError.textContent = '';
+        emailError.style.display = 'none';
+        submitButton.disabled = false;
+        emailIsUnique = true;
+    }
+
+    function validateEmailField() {
+        const email = emailInput.value.trim();
+        clearTimeout(debounceTimer);
+
+        if (email === '') {
+            showEmailError('Epost-feltet må fylles ut.');
+            return;
+        }
+
+        if (!isValidEmail(email)) {
+            showEmailError('Vennligst skriv inn en gyldig epost-adresse.');
+            return;
+        }
+
+        debounceTimer = setTimeout(function() {
+            fetch(`/check_email?email=${encodeURIComponent(email)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.available) {
+                        clearEmailError();
+                    } else {
+                        showEmailError(data.message || 'Epost-adressen er allerede i bruk.');
+                    }
+                })
+                .catch(() => {
+                    showEmailError('Kunne ikke sjekke epost.');
+                });
+        }, 300);
+    }
+
+    emailInput.addEventListener('input', validateEmailField);
+
+    registerForm.addEventListener('submit', function(event) {
+        const email = emailInput.value.trim();
+
+        if (email === '') {
+            showEmailError('Epost-feltet må fylles ut.');
+            event.preventDefault();
+            return;
+        }
+
+        if (!isValidEmail(email)) {
+            showEmailError('Vennligst skriv inn en gyldig epost-adresse.');
+            event.preventDefault();
+            return;
+        }
+
+        if (!emailIsUnique) {
+            showEmailError('Epost-adressen er allerede i bruk.');
+            event.preventDefault();
+            return;
+        }
+    });
+</script>
+{% endblock %}

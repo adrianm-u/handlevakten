@@ -1,0 +1,418 @@
+from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
+import mysql.connector
+import json
+import re
+
+def is_valid_email(email):
+    """Validate email format using regex."""
+    pattern = r'^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$'
+    return re.match(pattern, email) is not None
+
+app = Flask(__name__)
+
+# Application config
+app.config["DATABASE_USER"] = "root"
+app.config["DATABASE_PASSWORD"] = "password"
+app.config["DATABASE_DB"] = "handlevaktenDB"
+app.config["DATABASE_HOST"] = "localhost"
+app.secret_key = 'i_am_secret'
+app.debug = True  # only for development
+
+def get_db():
+    if not hasattr(g, "_database"):
+        print("create connection")
+        g._database = mysql.connector.connect(host=app.config["DATABASE_HOST"], user=app.config["DATABASE_USER"],
+                                       password=app.config["DATABASE_PASSWORD"], database=app.config["DATABASE_DB"])
+    return g._database
+
+
+@app.teardown_appcontext
+def teardown_db(error):
+    """Closes the database at the end of the request."""
+    db = getattr(g, '_database', None)
+    if db is not None:
+        print("close connection")
+        db.close()
+
+
+@app.route('/')
+def index():
+    db = get_db()
+    cur = db.cursor()
+    try: 
+        # henter produktene fra databasen
+        products = {}
+        sql = "SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name " \
+        " FROM products p " \
+        " JOIN prices pr ON p.product_id = pr.product_id " \
+        " JOIN stores s ON pr.store_id = s.store_id"
+
+        cur.execute(sql)
+
+        for (product_id, product_name, image_url, price, store_name) in cur:
+            if product_id not in products:
+                products[product_id] = {
+                    "product_id": product_id,
+                    "product_name": product_name,
+                    "image_url": image_url,
+                    "prices_at_store": [{
+                        "store_name":  store_name,
+                        "price": price}],
+                }
+            else:
+                products[product_id]["prices_at_store"].append({
+                    "store_name": store_name,
+                    "price": price
+                })
+
+        print(products)
+        products_list = list(products.values())
+        return render_template("index.html", products=products_list, username=session.get("username", None))
+    except mysql.connector.Error as err:
+        print(err)
+        return render_template("error.html", msg="Error querying data")
+    finally:
+        cur.close()
+
+@app.route('/product_page')
+def product_page():
+    product_id = request.args.get("id", type=int)
+    if not product_id:
+        return render_template("error.html", msg="No product id provided")
+    
+    db = get_db()
+    cur = db.cursor()
+    
+    try:
+        cur.execute("SELECT product_name, image_url, description FROM products WHERE product_id = %s", (product_id,))
+        product = cur.fetchone()
+        if not product:
+            return render_template("error.html", msg="Error 404: Product not found")
+        
+        product = {
+            "product_id": product_id,
+            "product_name": product[0],
+            "image_url": product[1],
+            "description": product[2],
+            "prices_at_store": [],
+            "allergens": [],
+            "price_history": []
+        }
+        
+        cur.execute("""
+                    SELECT s.store_name, pr.price 
+                    FROM prices pr 
+                    JOIN stores s 
+                    ON pr.store_id = s.store_id 
+                    WHERE pr.product_id = %s
+                    ORDER BY pr.price ASC
+                    """, (product_id,))
+        prices = cur.fetchall()
+        for (store_name, price) in prices:
+            product["prices_at_store"].append({
+                "store_name": store_name,
+                "price": price
+            })
+            
+        cur.execute("""
+                    SELECT p.product_name, a.allergen_name
+                    FROM products p
+                    JOIN product_allergens pa ON p.product_id = pa.product_id
+                    JOIN allergens a ON pa.allergen_id = a.allergen_id
+                    WHERE pa.product_id = %s
+                    ORDER BY a.allergen_name
+                    """, (product_id,))
+        allergens = cur.fetchall()
+        product["allergens"] = [allergen_name for (_, allergen_name) in allergens]
+        
+        cur.execute("""
+                    SELECT s.store_name, ph.price, ph.date
+                    FROM price_history ph
+                    JOIN stores s ON ph.store_id = s.store_id
+                    WHERE ph.product_id = %s
+                    ORDER BY ph.date DESC
+                    """, (product_id,))
+        for store_name, price_history, date in cur.fetchall():
+            product["price_history"].append({
+                "store_name": store_name,
+                "price_history": price_history,
+                "date": date
+            })
+            
+        return render_template("product_page.html", product=product)
+    
+    except mysql.connector.Error as err:
+        print(err)
+        return render_template("error.html", msg="Error querying data")
+    finally:
+        cur.close()
+
+@app.route('/login', methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "").strip()
+
+        if not all([email, password]):
+            flash("Alle felt må fylles ut!")
+            return render_template("login.html")
+        
+        try:
+            conn = get_db()
+            cur = conn.cursor()
+            sql = ("SELECT password_hash, user_id, first_name FROM users WHERE email=%s")
+            cur.execute(sql, (email,))
+            user = cur.fetchone()
+
+            if user:
+                password_hash = user[0]
+                if check_password_hash(password_hash, password):
+                    session["user_id"] = user[1]
+                    session["username"] = user[2]
+                    return redirect(url_for("index"))
+                else:
+                    flash("Wrong password!")
+            else:
+                flash("User not found! Please register.")
+        except mysql.connector.Error as err:
+            print(err)
+            return render_template("error.html", msg="Error querying data")
+        finally:
+                cur.close()
+    
+    return render_template("login.html")
+
+@app.route('/check_email')
+def check_email():
+    email = request.args.get('email', '').strip()
+    cur = None
+    
+    if not email:
+        return Response(
+            json.dumps({
+                "available": False,
+                "message": "E-post må fylles ut."
+            }),
+            mimetype='application/json'
+        )
+    
+    try:
+        db = get_db()
+        cur = db.cursor()
+        cur.execute("SELECT 1 FROM users WHERE email = %s", (email,))
+        exists = cur.fetchone() is not None
+        
+        return Response(
+            json.dumps({
+                "available": not exists,
+                "message": "E-post er tilgjengelig." if not exists else "E-posten er allerede i bruk."
+            }),
+            mimetype='application/json'
+        )
+    except mysql.connector.Error as err:
+        print(err)
+        return Response(
+            json.dumps({
+                "available": False,
+                "message": "Kunne ikke sjekke epost."
+            }),
+            status=500,
+            mimetype='application/json'
+        )
+    finally:
+        if cur is not None:
+            cur.close()
+
+@app.route('/register', methods=["GET", "POST"])
+def register():
+    first_name = ""
+    last_name = ""
+    email = ""
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "").strip()
+        first_name = request.form.get("first_name", "").strip()
+        last_name = request.form.get("last_name", "").strip()
+        hash = generate_password_hash(password)
+
+        # validerer alle felt
+        if not all([email, password, first_name, last_name]):
+            flash("Alle felt må fylles ut!")
+            return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+        elif not is_valid_email(email):
+            flash("Ugyldig epostadresse!")
+            return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+        elif len(password) < 8:
+            flash("Passordet må være minst 8 tegn!")
+            return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+
+        try:
+            db = get_db()
+            cur = db.cursor()
+
+            # sjekker om eposten allerede finnes i databasen
+            cur.execute(("SELECT * FROM users WHERE email=%s"), (email,))
+            if cur.fetchone():
+                flash("Denne eposten er allerede registrert!")
+                return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+            else:
+                sql = ("INSERT INTO users(email, password_hash, first_name, last_name, account_type) VALUE (%s, %s, %s, %s, %s)")
+                cur.execute(sql, (email, hash, first_name, last_name, "user"))
+                db.commit()
+                flash("Registrering vellykket!")
+        except mysql.connector.Error as err:
+            print(err)
+            return render_template("error.html", msg="Error querying data")
+        finally:
+                cur.close()
+    
+    return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+
+@app.route("/profile", methods=["GET"])
+def view_profile():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    try:
+        db = get_db()
+        cur = db.cursor()
+        user_id = session["user_id"]
+        sql = ("SELECT first_name, last_name, email, created_at FROM users WHERE user_id=%s")
+        cur.execute(sql, (user_id,))
+        user = cur.fetchone()
+        return render_template("profile_page.html", first_name=user[0], last_name=user[1], email=user[2], created_at=user[3])
+    except mysql.connector.Error as err:
+        print(err)
+        return render_template("error.html", msg="Error querying data")
+    finally:
+        cur.close()
+
+@app.route("/wishlist")
+def view_wishlist():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    
+    db = get_db()
+    cur = db.cursor()
+
+    try:     
+        user_id = session["user_id"]
+
+        cur.execute("""
+            SELECT wishlist_id, wishlist_name
+            FROM wishlist
+            WHERE user_id = %s
+            ORDER BY wishlist_id ASC
+            LIMIT 1
+        """, (user_id,))
+        wishlist_row = cur.fetchone()
+
+        if not wishlist_row:
+            return render_template("wishlist.html", wishlist_name="Ingen ønskeliste ennå", items=[], total=0)
+
+        wishlist_id, wishlist_name = wishlist_row
+
+        cur.execute("""
+            SELECT
+                p.product_id,
+                p.product_name,
+                COUNT(DISTINCT wi.wishlist_item_id) AS quantity,
+                MIN(pr.price) AS lowest_price
+            FROM wishlist_items wi
+            JOIN products p ON wi.product_id = p.product_id
+            LEFT JOIN prices pr ON p.product_id = pr.product_id
+            WHERE wi.wishlist_id = %s
+            GROUP BY p.product_id, p.product_name
+            ORDER BY p.product_name
+        """, (wishlist_id,))
+
+        items = []
+        total = 0
+
+        for product_id, product_name, quantity, lowest_price in cur.fetchall():
+            price_value = float(lowest_price) if lowest_price is not None else 0
+            line_total = quantity * price_value
+            total += line_total
+
+            items.append({
+                "product_id": product_id,
+                "product_name": product_name,
+                "quantity": quantity,
+                "lowest_price": price_value,
+                "line_total": line_total
+            })
+
+        return render_template("wishlist.html", wishlist_name=wishlist_name, items=items, total=total)
+
+    except mysql.connector.Error as err:
+        print(err)
+        return render_template("error.html", msg="Error querying data")
+    finally:
+        cur.close()
+
+
+@app.route("/wishlist/add", methods=["POST"])
+def add_to_wishlist():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    
+    product_id = request.form.get("product_id", type=int)
+
+    if not product_id:
+        return redirect(url_for("index"))
+
+    db = get_db()
+    cur = db.cursor()
+
+    try:        
+        user_id = session["user_id"]
+
+        cur.execute("SELECT product_id FROM products WHERE product_id = %s", (product_id,))
+        if not cur.fetchone():
+            return redirect(url_for("index"))
+
+        cur.execute("""
+            SELECT wishlist_id
+            FROM wishlist
+            WHERE user_id = %s
+            ORDER BY wishlist_id ASC
+            LIMIT 1
+        """, (user_id,))
+        row = cur.fetchone()
+
+        if row:
+            wishlist_id = row[0]
+        else:
+            cur.execute("""
+                INSERT INTO wishlist (user_id, wishlist_name)
+                VALUES (%s, %s)
+            """, (user_id, "Min ønskeliste"))
+            db.commit()
+            wishlist_id = cur.lastrowid
+
+        cur.execute("""
+            INSERT INTO wishlist_items (wishlist_id, product_id)
+            VALUES (%s, %s)
+        """, (wishlist_id, product_id))
+        db.commit()
+
+        return redirect(url_for("view_wishlist"))
+
+    except mysql.connector.Error as err:
+        print(err)
+        return render_template("error.html", msg="Error querying data")
+    finally:
+        cur.close()
+
+@app.route("/logout")
+def logout():
+    if "username" in session:
+        session.pop("username")
+    if "user_id" in session:
+        session.pop("user_id")
+    return redirect(url_for("index"))
+
+if __name__ == "__main__":
+    app.run()

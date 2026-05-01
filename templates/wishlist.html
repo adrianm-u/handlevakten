@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<main class="content shoppinglist">
+    <h2 id="current-shoppinglist">{{ wishlist_name }}</h2>
+
+    <table class="shoppinglist-table">
+        <thead>
+            <tr>
+                <th>Produktnavn</th>
+                <th>Antall</th>
+                <th>Pris/ stk.</th>
+                <th>Sum</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('product_page', id=item.product_id) }}">
+                        {{ item.product_name }}
+                    </a>
+                </td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.lowest_price }} kr per stk.</td>
+                <td>{{ item.line_total }} kr</td>
+            </tr>
+            {% endfor %}
+            <tr>
+                <td colspan="3"><strong>For hele handlelisten:</strong></td>
+                <td><strong>{{ total }} kr</strong></td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+{% endblock %}

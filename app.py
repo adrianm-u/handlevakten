@@ -13,7 +13,7 @@ app = Flask(__name__)
 
 # Application config
 app.config["DATABASE_USER"] = "root"
-app.config["DATABASE_PASSWORD"] = "password"
+app.config["DATABASE_PASSWORD"] = "candyestefoartecute"
 app.config["DATABASE_DB"] = "handlevaktenDB"
 app.config["DATABASE_HOST"] = "localhost"
 app.secret_key = 'i_am_secret'

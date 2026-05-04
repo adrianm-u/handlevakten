@@ -56,8 +56,29 @@
         emailIsUnique = true;
     }
 
+    async function checkEmailAvailability(email) {
+        try {
+            const response = await fetch(`/check_email?email=${encodeURIComponent(email)}`);
+
+            if (!response.ok) {
+                throw new Error('Server error');
+            }
+
+            const data = await response.json();
+
+            if (data.available) {
+                clearEmailError();
+            } else {
+                showEmailError(data.message || 'Epost-adressen er allerede i bruk.');
+            }
+        } catch (error) {
+            showEmailError('Kunne ikke sjekke epost.');
+        }
+    }
+
     function validateEmailField() {
         const email = emailInput.value.trim();
+
         clearTimeout(debounceTimer);
 
         if (email === '') {
@@ -70,19 +91,8 @@
             return;
         }
 
-        debounceTimer = setTimeout(function() {
-            fetch(`/check_email?email=${encodeURIComponent(email)}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.available) {
-                        clearEmailError();
-                    } else {
-                        showEmailError(data.message || 'Epost-adressen er allerede i bruk.');
-                    }
-                })
-                .catch(() => {
-                    showEmailError('Kunne ikke sjekke epost.');
-                });
+        debounceTimer = setTimeout(async () => {
+            await checkEmailAvailability(email);
         }, 300);
     }
 

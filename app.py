@@ -129,19 +129,32 @@ def sync_products_from_api():
 
 
 @app.route('/')
-def index():
+def products():
     db = get_db()
     cur = db.cursor()
     try: 
-        # henter produktene fra databasen
+        # Query the first 20 unique product ids from the database
+        offset = 0
+        limit = 20
+        cur.execute(
+        """ SELECT product_id
+            FROM products
+            ORDER BY product_id ASC
+            LIMIT %s OFFSET %s """, (limit, offset))
+        rows = cur.fetchall()
+        product_ids = [row[0] for row in rows]
+
+        # retrieve product info based on product id
+        placeholders = ", ".join(["%s"] * len(product_ids))
+        cur.execute(
+        f""" SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name 
+            FROM products p 
+            JOIN prices pr ON p.product_id = pr.product_id 
+            JOIN stores s ON pr.store_id = s.store_id
+            WHERE p.product_id IN ({placeholders})""", (product_ids)
+        )
+
         products = {}
-        sql = "SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name " \
-        " FROM products p " \
-        " JOIN prices pr ON p.product_id = pr.product_id " \
-        " JOIN stores s ON pr.store_id = s.store_id"
-
-        cur.execute(sql)
-
         for (product_id, product_name, image_url, price, store_name) in cur:
             if product_id not in products:
                 products[product_id] = {
@@ -159,12 +172,70 @@ def index():
                 })
 
         products_list = list(products.values())
-        return render_template("index.html", products=products_list, username=session.get("username", None))
+        return render_template("products.html", products=products_list, username=session.get("username", None))
     except mysql.connector.Error as err:
         print(err)
         return render_template("error.html", msg="Error querying data")
     finally:
         cur.close()
+
+
+@app.route('/api/products')
+def api_products():
+    """
+    Return a paginated batch of products as JSON.
+
+    Query parameters:
+        offset(int):
+            Number of products to skip before returning results.
+    
+    Response: 
+        A JSON array of product objects.
+    """
+    offset = request.args.get("offset", type=int)
+    limit = 20
+
+    cur = get_db().cursor()
+
+    cur.execute(
+    """ SELECT product_id
+        FROM products
+        ORDER BY product_id ASC
+        LIMIT %s OFFSET %s """, (limit, offset))
+    rows = cur.fetchall()
+    product_ids = [row[0] for row in rows]
+
+    # retrieve product info based on product id
+    products = {}
+    placeholders = ", ".join(["%s"] * len(product_ids))
+    cur.execute(
+    f""" SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name 
+        FROM products p 
+        JOIN prices pr ON p.product_id = pr.product_id 
+        JOIN stores s ON pr.store_id = s.store_id
+        WHERE p.product_id IN ({placeholders})""", (product_ids)
+    )
+
+    for (product_id, product_name, image_url, price, store_name) in cur:
+        if product_id not in products:
+            products[product_id] = {
+                "product_id": product_id,
+                "product_name": product_name,
+                "image_url": image_url,
+                "prices_at_store": [{
+                    "store_name":  store_name,
+                    "price": price}],
+            }
+        else:
+            products[product_id]["prices_at_store"].append({
+                "store_name": store_name,
+                "price": price
+            })
+
+    products_list = list(products.values())
+
+    return products_list
+
 
 @app.route('/product_page')
 def product_page():

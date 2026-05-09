@@ -2,17 +2,29 @@
 {% block content %}
 
 <main class="content main">
-    <div id="search_box"> <!-- Søkefelt -->
-        <input id="search" type="text" name="search" placeholder="Søk etter produkter...">
-
-        <select id="sort">
-            <option value="name_asc">Navn (A-Å)</option>
-            <option value="name_desc">Navn (Å-A)</option>
-            <option value="price_asc">Pris (lav-høy)</option>
-            <option value="price_desc">Pris (høy-lav)</option>
-        </select>
-
+<div id="search_box">
+    <div class="search_input_wrapper">
+        <span class="search_icon">🔍</span>
+        <input 
+            id="search" 
+            type="text" 
+            name="search" 
+            placeholder="Søk etter produkter..."
+            autocomplete="off"
+        >
     </div>
+
+    <div class="sort_wrapper">
+        <label for="sort">Sorter etter</label>
+        <select id="sort">
+            <option value="name_asc">Navn A-Å</option>
+            <option value="name_desc">Navn Å-A</option>
+            <option value="price_asc">Pris lav-høy</option>
+            <option value="price_desc">Pris høy-lav</option>
+        </select>
+    </div>
+</div>
+
     <div class="content_container">
         <div class="banner">
             <img src="static/images/black_friday_horizontal_background_01.jpg" alt="Main Page Banner">
@@ -39,8 +51,6 @@
         </div>
     </div>
 </main>
-<!--render product list so the external js-file can access it -->
-<script id="products-data" type="application/json">{{ products | tojson }}</script>
 <!-- Loading js after the page was loaded is preferred for performance-->
 <script src="{{ url_for('static', filename='js/searchbar.js') }}"></script>
 <script src="{{ url_for('static', filename='js/load_more_products.js') }}"></script>

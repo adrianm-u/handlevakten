@@ -123,10 +123,88 @@ aside a {
 }
 
 #search_box {
-    margin: 10px;
-    padding: 10px;
+    margin: 10px 0 20px 0;
+    padding: 16px;
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background-color: #E6F2ED;
+    border: 1px solid #c8ded5;
+    border-radius: 14px;
+}
+
+.search_input_wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: white;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    padding: 0 16px;
+    min-height: 46px;
+}
+
+.search_input_wrapper:focus-within {
+    border-color: #02734A;
+}
+
+.search_icon {
+    font-size: 1.1rem;
+}
+
+#search {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 1rem;
+    font-family: Raleway, sans-serif;
+    background: transparent;
+}
+
+.sort_wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.sort_wrapper label {
+    font-size: 0.9rem;
+    color: #333;
+    font-weight: 600;
+}
+
+#sort {
+    min-height: 46px;
+    border: none;
+    border-radius: 999px;
+    padding: 0 14px;
+    font-size: 0.95rem;
+    font-family: Raleway, sans-serif;
+    background-color: white;
+    cursor: pointer;
+}
+
+#sort:focus {
+    outline: 2px solid #02734A;
+}
+
+/* Mobilvisning */
+@media (max-width: 700px) {
+    #search_box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .sort_wrapper {
+        justify-content: space-between;
+    }
+
+    #sort {
+        width: 100%;
+    }
 }
 
 .banner {
@@ -365,4 +443,12 @@ footer {
     border: 1px solid rgb(113, 111, 111);
     border-radius: 0.5rem;
 
+}
+
+.no_results {
+    width: 100%;
+    text-align: center;
+    padding: 30px;
+    color: #555;
+    font-weight: 600;
 }

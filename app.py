@@ -1,4 +1,4 @@
-from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for
+from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 import mysql.connector
 import json
@@ -14,7 +14,7 @@ app = Flask(__name__)
 
 # Application config
 app.config["DATABASE_USER"] = "root"
-app.config["DATABASE_PASSWORD"] = "candyestefoartecute"
+app.config["DATABASE_PASSWORD"] = "Password"
 app.config["DATABASE_DB"] = "handlevaktenDB"
 app.config["DATABASE_HOST"] = "localhost"
 app.secret_key = 'i_am_secret'
@@ -236,6 +236,44 @@ def api_products():
 
     return products_list
 
+@app.route("/api/search-products")
+def search_products():
+    query = request.args.get("q", "").strip()
+    sort = request.args.get("sort", "name_asc")
+
+    sort_options = {
+        "name_asc": "p.product_name ASC",
+        "name_desc": "p.product_name DESC",
+        "price_asc": "MIN(pr.price) IS NULL, MIN(pr.price) ASC",
+        "price_desc": "MIN(pr.price) IS NULL, MIN(pr.price) DESC",
+    }
+
+    order_by = sort_options.get(sort, sort_options["name_asc"])
+
+    db = get_db()
+    cur = db.cursor(dictionary=True)
+
+    try:
+        cur.execute(f"""
+            SELECT
+                p.product_id,
+                p.product_name,
+                p.image_url,
+                MIN(pr.price) AS price
+            FROM products p
+            LEFT JOIN prices pr ON p.product_id = pr.product_id
+            WHERE p.product_name LIKE %s
+               OR p.description LIKE %s
+            GROUP BY p.product_id, p.product_name, p.image_url
+            ORDER BY {order_by}
+            LIMIT 50
+        """, (f"%{query}%", f"%{query}%"))
+
+        products = cur.fetchall()
+        return jsonify(products)
+
+    finally:
+        cur.close()
 
 @app.route('/product_page')
 def product_page():

@@ -1,93 +1,69 @@
-let allProducts = JSON.parse(document.getElementById("products-data").textContent);
-let searchTerm = "";
-let userInput = document.getElementById("search");
-userInput.addEventListener("input", showProducts);
+const searchInput = document.getElementById("search");
+const sortSelect = document.getElementById("sort");
+const articleBox = document.getElementById("article-box");
+const loadMoreButton = document.getElementById("load-more-products");
 
-let selectForm = document.getElementById("sort");
-let sortType = localStorage.getItem("sortType") || "name_asc";
-selectForm.addEventListener("change", changeSortType);
+let timer = null;
 
-/**
- The function updates the sortType variable after the user
- changes sort type criteria, and updates the page. 
- */
-function changeSortType(e) {
-    sortType = e.target.value;
-    localStorage.setItem("sortType", e.target.value);
-    showProducts()
-}
+searchInput.addEventListener("input", () => {
+    clearTimeout(timer);
 
-/**
- * The function filters products by the searchTerm using findProducts(), and 
- * updates the article container on the page.
- */
-function showProducts() {
-    searchTerm = userInput.value.toLowerCase();
-    let showList = getVisibleProducts();
-    let articleBoxEl = document.getElementById("article-box");
-    articleBoxEl.innerHTML = "";
-    for (let product of showList) {
-        let article = createArticleElement(product);
-        articleBoxEl.append(article);
+    timer = setTimeout(() => {
+        searchProducts();
+    }, 300);
+});
+
+sortSelect.addEventListener("change", () => {
+    searchProducts();
+});
+
+async function searchProducts() {
+    const query = searchInput.value.trim();
+    const sort = sortSelect.value;
+
+    if (loadMoreButton) {
+        loadMoreButton.style.display = query ? "none" : "block";
     }
-}
-/**
- The function finds products that match the search term and sorts them
- by following the sortType criteria.
- */
-function getVisibleProducts() {
-    let products = [];
-    for (let i = 0; i < allProducts.length; i++) {
-        productLowercase = allProducts[i].name.toLowerCase();
-        if (productLowercase.indexOf(searchTerm) > -1) { // searches for a substring in a string, return -1 if not present
-            products.push(allProducts[i]);
+
+    articleBox.innerHTML = "<p>Søker...</p>";
+
+    try {
+        const response = await fetch(
+            `/api/search-products?q=${encodeURIComponent(query)}&sort=${encodeURIComponent(sort)}`
+        );
+
+        const products = await response.json();
+
+        articleBox.innerHTML = "";
+
+        if (products.length === 0) {
+            articleBox.innerHTML = `
+                <p class="no_results">
+                    Ingen produkter funnet.
+                </p>
+            `;
+            return;
         }
-    }
 
-    if (sortType == "name_asc") {
-        products.sort((a, b) => a.name.localeCompare(b.name));
+        products.forEach(product => {
+            const article = document.createElement("article");
+
+            article.innerHTML = `
+                <a href="/product_page?id=${product.product_id}">
+                    <img src="${product.image_url || ""}" alt="${product.product_name}">
+                    <h3>${product.product_name}</h3>
+                    <p>${product.price ? product.price + " kr" : "Ingen pris registrert"}</p>
+                </a>
+            `;
+
+            articleBox.appendChild(article);
+        });
+
+    } catch (error) {
+        articleBox.innerHTML = `
+            <p class="no_results">
+                Kunne ikke hente produkter. Prøv igjen senere.
+            </p>
+        `;
     }
-    else if (sortType == "name_desc") {
-        products.sort((a, b) => b.name.localeCompare(a.name));
-    }
-    else if (sortType == "price_asc") {
-        products.sort((a, b) => a.current_price.price - b.current_price.price);
-    }
-    else if (sortType == "price_desc") {
-        products.sort((a, b) => b.current_price.price - a.current_price.price);
-    }
-    return products;
 }
-
-function createArticleElement(product) {
-    let article = document.createElement("article");
-
-    let a = document.createElement("a");
-    a.href = `/product_page?id=${product.id}`;
-
-    let img = document.createElement("img");
-    img.src = `${product.image}`;
-
-    let h3 = document.createElement("h3");
-    h3.innerText = `${product.name}`;
-
-    let p = document.createElement("p");
-    let priceText = product.current_price
-        .map(p => `${p.price} kr hos ${p.store_name}`) // loops over each item and converts it into a string
-        .join(", "); // combines all strings into a line separated by commas
-    p.innerHTML = priceText;
-
-    a.appendChild(img);
-    a.appendChild(h3);
-    a.appendChild(p);
-    article.appendChild(a);
-
-    return article;
-}
-
-window.onload = function () {
-    showProducts() // This ensures that preset sort is applied to products from the start (loading the page)
-}
-
-
-

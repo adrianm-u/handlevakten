@@ -1,3 +1,4 @@
+DROP DATABASE IF EXISTS handlevaktenDB;
 CREATE DATABASE handlevaktenDB;
 USE handlevaktenDB;
 

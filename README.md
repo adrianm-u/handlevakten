@@ -20,7 +20,7 @@ Prosjektet bruker databasen `handlevaktenDB`. Tabellen og relasjonene opprettes 
 Kjør denne kommandoen i terminalen for å opprette databasen og tabellene:
 
 ```bash
-mysql -u root -p < database/schema.sql
+mysql -u root -p < database/schema.sql | cmd /c "mysql -u root -p < database\schema.sql"
 ```
 
 Dette oppretter blant annet tabellene for:

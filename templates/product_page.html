@@ -1,8 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
+{% set placeholder_image = url_for('static', filename='images/handlevakten_produkt_placeholder.png') %}
+
 <main class="content product_page">
     <div class="product_grid">
-        <img src="{{ product.image_url }}" alt="{{ product.product_name }}">
+        <img
+            class="product-image"
+            src="{{ product.image_url or placeholder_image }}"
+            alt="{{ product.product_name }}"
+        >
         <div class="product_info">
             <h2>{{ product.product_name }}</h2>
             <p class="product_description">{{ product.description }}</p>
@@ -35,4 +41,5 @@
         </div>
     </div>
 </main>
+<script src="{{ url_for('static', filename='js/product_images.js') }}"></script>
 {% endblock %}

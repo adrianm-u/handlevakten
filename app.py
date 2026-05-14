@@ -14,7 +14,7 @@ app = Flask(__name__)
 
 # Application config
 app.config["DATABASE_USER"] = "root"
-app.config["DATABASE_PASSWORD"] = "Password"
+app.config["DATABASE_PASSWORD"] = "password"
 app.config["DATABASE_DB"] = "handlevaktenDB"
 app.config["DATABASE_HOST"] = "localhost"
 app.secret_key = 'i_am_secret'
@@ -27,6 +27,42 @@ def get_db():
                                        password=app.config["DATABASE_PASSWORD"], database=app.config["DATABASE_DB"])
     return g._database
 
+def render_error(message, status_code=500):
+    """Helper function to render an error page with a given message."""
+    return render_template(
+        "error.html",
+        msg = message,
+        status_code = status_code
+    ), status_code
+    
+def json_error(message, status_code=400):
+    """Helper function to return a JSON error response with a given message and status code."""
+    return jsonify({
+        "error": message
+        }), status_code
+
+def parse_non_negative_int_arg(arg_name, default=None):
+    """Helper function to read a query parameter and validate that it is a non-negative integer. 
+    Returns: 
+        (value, none) if valid,
+        (None, error_message) if invalid.
+    """
+    raw_value = request.args.get(arg_name)
+    
+    if raw_value is None:
+        if default is not None:
+            return default, None
+        else:
+            return None, f"Missing required parameter: {arg_name}"
+    
+    try:
+        value = int(raw_value)
+    except ValueError:
+        return None, f"{arg_name} must be an integer"
+    
+    if value < 0:
+        return None, f"{arg_name} must be 0 or greater"
+    return value, None
 
 @app.teardown_appcontext
 def teardown_db(error):
@@ -188,54 +224,81 @@ def api_products():
     Query parameters:
         offset(int):
             Number of products to skip before returning results.
-    
-    Response: 
+
+    Response:
         A JSON array of product objects.
     """
-    offset = request.args.get("offset", type=int)
+    offset, error = parse_non_negative_int_arg("offset", default=0)
+
+    if error:
+        return json_error(error, 400)
+
     limit = 20
+    cur = None
 
-    cur = get_db().cursor()
+    try:
+        cur = get_db().cursor()
 
-    cur.execute(
-    """ SELECT product_id
-        FROM products
-        ORDER BY product_id ASC
-        LIMIT %s OFFSET %s """, (limit, offset))
-    rows = cur.fetchall()
-    product_ids = [row[0] for row in rows]
+        cur.execute(
+            """
+            SELECT product_id
+            FROM products
+            ORDER BY product_id ASC
+            LIMIT %s OFFSET %s
+            """,
+            (limit, offset)
+        )
 
-    # retrieve product info based on product id
-    products = {}
-    placeholders = ", ".join(["%s"] * len(product_ids))
-    cur.execute(
-    f""" SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name 
-        FROM products p 
-        JOIN prices pr ON p.product_id = pr.product_id 
-        JOIN stores s ON pr.store_id = s.store_id
-        WHERE p.product_id IN ({placeholders})""", (product_ids)
-    )
+        rows = cur.fetchall()
+        product_ids = [row[0] for row in rows]
 
-    for (product_id, product_name, image_url, price, store_name) in cur:
-        if product_id not in products:
-            products[product_id] = {
-                "product_id": product_id,
-                "product_name": product_name,
-                "image_url": image_url,
-                "prices_at_store": [{
-                    "store_name":  store_name,
-                    "price": price}],
-            }
-        else:
-            products[product_id]["prices_at_store"].append({
-                "store_name": store_name,
-                "price": price
-            })
+        if not product_ids:
+            return jsonify([]), 200
 
-    products_list = list(products.values())
+        products = {}
+        placeholders = ", ".join(["%s"] * len(product_ids))
 
-    return products_list
+        cur.execute(
+            f"""
+            SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name
+            FROM products p
+            LEFT JOIN prices pr ON p.product_id = pr.product_id
+            LEFT JOIN stores s ON pr.store_id = s.store_id
+            WHERE p.product_id IN ({placeholders})
+            ORDER BY p.product_id ASC
+            """,
+            tuple(product_ids)
+        )
 
+        rows = cur.fetchall()
+
+        for product_id, product_name, image_url, price, store_name in rows:
+            if product_id not in products:
+                products[product_id] = {
+                    "product_id": product_id,
+                    "product_name": product_name,
+                    "image_url": image_url,
+                    "prices_at_store": []
+                }
+
+            if price is not None and store_name is not None:
+                products[product_id]["prices_at_store"].append({
+                    "store_name": store_name,
+                    "price": price
+                })
+
+        products_list = list(products.values())
+
+        return jsonify(products_list), 200
+
+    except mysql.connector.Error as err:
+        print(err)
+        return json_error("Could not fetch products.", 500)
+
+    finally:
+        if cur is not None:
+            cur.close()
+            
 @app.route("/api/search-products")
 def search_products():
     query = request.args.get("q", "").strip()
@@ -277,9 +340,10 @@ def search_products():
 
 @app.route('/product_page')
 def product_page():
-    product_id = request.args.get("id", type=int)
-    if not product_id:
-        return render_template("error.html", msg="No product id provided")
+    product_id, error = parse_non_negative_int_arg("id")
+    
+    if error:
+        return render_error(error, 400)
     
     db = get_db()
     cur = db.cursor()
@@ -340,11 +404,12 @@ def product_page():
                 "date": date
             })
             
-        return render_template("product_page.html", product=product)
+        return render_template("product_page.html", product=product), 200
     
     except mysql.connector.Error as err:
         print(err)
-        return render_template("error.html", msg="Error querying data")
+        return render_error("Error querying data", 500)
+    
     finally:
         cur.close()
 
@@ -354,34 +419,54 @@ def login():
         email = request.form.get("email", "").strip()
         password = request.form.get("password", "").strip()
 
-        if not all([email, password]):
+        if not email or not password:
             flash("Alle felt må fylles ut!")
-            return render_template("login.html")
+            return render_template("login.html"), 400
+        
+        if not is_valid_email(email):
+            flash("Ugyldig epostadresse!")
+            return render_template("login.html"), 400
+        
+        cur = None
         
         try:
             conn = get_db()
             cur = conn.cursor()
-            sql = ("SELECT password_hash, user_id, first_name FROM users WHERE email=%s")
-            cur.execute(sql, (email,))
+            
+            cur.execute(
+                    """
+                    SELECT password_hash, user_id, first_name
+                    from users 
+                    WHERE email = %s
+                    """, (email,)
+                    )
+            
             user = cur.fetchone()
 
-            if user:
-                password_hash = user[0]
-                if check_password_hash(password_hash, password):
-                    session["user_id"] = user[1]
-                    session["username"] = user[2]
-                    return redirect(url_for("index"))
-                else:
-                    flash("Wrong password!")
-            else:
-                flash("User not found! Please register.")
+            if not user:
+                flash("Bruker ikke funnet! Vennligst registrer deg først.")
+                return render_template("login.html"), 401
+            
+            password_hash = user[0]
+            
+            if not check_password_hash(password_hash, password):
+                flash("Feil passord! Prøv igjen.")
+                return render_template("login.html"), 401
+            
+            session["user_id"] = user[1]
+            session["username"] = user[2]
+            
+            return redirect(url_for("products"))
+        
         except mysql.connector.Error as err:
             print(err)
-            return render_template("error.html", msg="Error querying data")
+            return render_template("Error querying data", 500)
+        
         finally:
+            if cur is not None:
                 cur.close()
-    
-    return render_template("login.html")
+        
+    return render_template("login.html"), 200
 
 @app.route('/check_email')
 def check_email():
@@ -389,13 +474,20 @@ def check_email():
     cur = None
     
     if not email:
-        return Response(
-            json.dumps({
+        return jsonify(
+            {
                 "available": False,
                 "message": "E-post må fylles ut."
-            }),
-            mimetype='application/json'
-        )
+            }
+        ), 400
+        
+    if not is_valid_email(email):
+        return jsonify(
+            {
+                "available": False,
+                "message": "Ugyldig e-post adresse."
+            }
+        ), 400
     
     try:
         db = get_db()
@@ -403,23 +495,20 @@ def check_email():
         cur.execute("SELECT 1 FROM users WHERE email = %s", (email,))
         exists = cur.fetchone() is not None
         
-        return Response(
-            json.dumps({
-                "available": not exists,
-                "message": "E-post er tilgjengelig." if not exists else "E-posten er allerede i bruk."
-            }),
-            mimetype='application/json'
-        )
+        return jsonify({
+            "available": not exists,
+            "message": "E-post er tilgjengelig." if not exists else "E-posten er allerede i bruk."
+        }), 200
+
     except mysql.connector.Error as err:
         print(err)
-        return Response(
-            json.dumps({
+        return jsonify(
+            {
                 "available": False,
                 "message": "Kunne ikke sjekke epost."
-            }),
-            status=500,
-            mimetype='application/json'
-        )
+            }
+        ), 500
+        
     finally:
         if cur is not None:
             cur.close()
@@ -440,13 +529,15 @@ def register():
         # validerer alle felt
         if not all([email, password, first_name, last_name]):
             flash("Alle felt må fylles ut!")
-            return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+            return render_template("register.html", first_name=first_name, last_name=last_name, email=email), 400
         elif not is_valid_email(email):
             flash("Ugyldig epostadresse!")
-            return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+            return render_template("register.html", first_name=first_name, last_name=last_name, email=email), 400
         elif len(password) < 8:
             flash("Passordet må være minst 8 tegn!")
-            return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+            return render_template("register.html", first_name=first_name, last_name=last_name, email=email), 400
+
+        cur = None
 
         try:
             db = get_db()
@@ -456,7 +547,7 @@ def register():
             cur.execute(("SELECT * FROM users WHERE email=%s"), (email,))
             if cur.fetchone():
                 flash("Denne eposten er allerede registrert!")
-                return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+                return render_template("register.html", first_name=first_name, last_name=last_name, email=email), 409
             else:
                 sql = ("INSERT INTO users(email, password_hash, first_name, last_name, account_type) VALUE (%s, %s, %s, %s, %s)")
                 cur.execute(sql, (email, hash, first_name, last_name, "user"))
@@ -464,11 +555,18 @@ def register():
                 flash("Registrering vellykket!")
         except mysql.connector.Error as err:
             print(err)
-            return render_template("error.html", msg="Error querying data")
+            return render_error("Error registering user", 500)
         finally:
+            if cur is not None:
                 cur.close()
     
-    return render_template("register.html", first_name=first_name, last_name=last_name, email=email)
+    return render_template(
+                    "register.html", 
+                    first_name=first_name, 
+                    last_name=last_name,
+                    email=email
+                    ), 200
+                    
 
 @app.route("/profile", methods=["GET"])
 def view_profile():
@@ -561,7 +659,7 @@ def add_to_wishlist():
     product_id = request.form.get("product_id", type=int)
 
     if not product_id:
-        return redirect(url_for("index"))
+        return redirect(url_for("products"))
 
     db = get_db()
     cur = db.cursor()
@@ -571,7 +669,7 @@ def add_to_wishlist():
 
         cur.execute("SELECT product_id FROM products WHERE product_id = %s", (product_id,))
         if not cur.fetchone():
-            return redirect(url_for("index"))
+            return redirect(url_for("products"))
 
         cur.execute("""
             SELECT wishlist_id
@@ -612,7 +710,7 @@ def logout():
         session.pop("username")
     if "user_id" in session:
         session.pop("user_id")
-    return redirect(url_for("index"))
+    return redirect(url_for("products"))
 
 if __name__ == "__main__":
     app.run()

@@ -3,7 +3,24 @@ const sortSelect = document.getElementById("sort");
 const articleBox = document.getElementById("article-box");
 const loadMoreButton = document.getElementById("load-more-products");
 
+const sort_storage_key = "handlevakten_sort_preference";
+const default_sort = "name_asc";
+
 let timer = null;
+
+// Load sort preference from localStorage
+const savedSort = localStorage.getItem(sort_storage_key);
+
+if (savedSort) {
+    sortSelect.value = savedSort;
+} else {
+    sortSelect.value = default_sort;
+}
+
+// Save sort preference to localStorage when changed
+sortSelect.addEventListener("change", () => {
+    localStorage.setItem(sort_storage_key, sortSelect.value);
+});
 
 searchInput.addEventListener("input", () => {
     clearTimeout(timer);
@@ -48,13 +65,18 @@ async function searchProducts() {
         products.forEach(product => {
             const article = document.createElement("article");
 
+            const imageUrl = product.image_url || PRODUCT_PLACEHOLDER_IMAGE;
+
             article.innerHTML = `
                 <a href="/product_page?id=${product.product_id}">
-                    <img src="${product.image_url || ""}" alt="${product.product_name}">
+                    <img class="product-image" src="${imageUrl}" alt="${product.product_name}">
                     <h3>${product.product_name}</h3>
                     <p>${product.price ? product.price + " kr" : "Ingen pris registrert"}</p>
                 </a>
             `;
+
+            const img = article.querySelector("img");
+            usePlaceholderIfImageFails(img);
 
             articleBox.appendChild(article);
         });

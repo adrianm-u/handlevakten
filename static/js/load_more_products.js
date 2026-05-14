@@ -25,7 +25,10 @@ function createArticleElement(product) {
     a.href = `/product_page?id=${product.product_id}`;
 
     let img = document.createElement("img");
-    img.src = `${product.image_url}`;
+    img.classList.add("product-image");
+    img.src = product.image_url || PRODUCT_PLACEHOLDER_IMAGE;
+    img.alt = product.product_name || "Produktbilde";
+    usePlaceholderIfImageFails(img);
 
     let h3 = document.createElement("h3");
     h3.innerText = `${product.product_name}`;

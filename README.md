@@ -38,10 +38,10 @@ Dette oppretter blant annet tabellene for:
 ## Synkronisering av produkter
 
 Når databasen er opprettet, kan du fylle den med produktdata fra Kassal API ved å kjøre
-Flask-kommandoen `sync-products`.
+Flask-kommandoen `sync-products` (OBS! Avhengighetene må installeres først).
 
 ```bash
-flask sync-products
+uv run flask sync-products
 ```
 
 Kommandoen gjør følgende:
@@ -75,7 +75,7 @@ Før du kjører appen må du ha:
 Start deretter Flask-appen med:
 
 ```bash
-flask run
+uv run python app.py
 ```
 
 ## Kommentar om databasen

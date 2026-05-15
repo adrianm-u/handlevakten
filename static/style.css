@@ -176,7 +176,8 @@ aside a {
     font-weight: 600;
 }
 
-#sort {
+#sort,
+#filterByCategory {
     min-height: 46px;
     border: none;
     border-radius: 999px;

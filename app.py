@@ -1,9 +1,9 @@
 from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
+from services.sync import sync_products_from_api
 import mysql.connector
 import json
 import re
-import requests
 
 def is_valid_email(email):
     """Validate email format using regex."""
@@ -76,92 +76,9 @@ def teardown_db(error):
 @app.cli.command("sync-products")
 def cli_sync():
     """Flask CLI command for starting the products synchronization from the terminal."""
-    sync_products_from_api()
-
-
-def sync_products_from_api():
-    """Fetches paginated product data from the Kassal API and stores it in the local database,
-    updating existing rows when the same product already exists."""
     db = get_db()
     cur = db.cursor(buffered=True)
-
-    api_url = f"https://kassal.app/api/v1/products?size=100"
-    params = {"size": 100, "page": 1}
-    # Bearer token authentication
-    token = "bM1N0OzcN6s6ffUxw7L057n8ZmmnXCTpX5xd6CP3"
-    headers = { # optional parameter to request.get()
-        "Authorization": f"Bearer {token}",
-    }
-    while api_url:
-        # API call
-        response = requests.get(api_url, headers=headers, params=params, timeout=5)
-        if response.status_code in (500, 502, 503, 504):
-            print(f"Skipping page {params['page']} due to server error {response.status_code}")
-            params["page"] += 1
-            continue
-        response.raise_for_status() # raise error is status code != 200
-
-        payload = response.json()
-        products = payload["data"]
-
-        if not products:
-            break
-
-        for product in products:
-            # sync products table
-            cur.execute(
-            """
-            INSERT INTO products (product_id, product_name, image_url, description, updated_at)
-            VALUES (%s, %s, %s, %s, NOW())
-            ON DUPLICATE KEY UPDATE
-                product_name = VALUES(product_name),
-                image_url = VALUES(image_url), 
-                description = VALUES(description), 
-                updated_at = NOW()
-            """,  (
-                product['id'],
-                product['name'],
-                product['image'],
-                product['description']
-            ))
-
-            # sync stores table
-            cur.execute(
-            """
-            INSERT INTO stores (store_name, store_code, store_logo)
-            VALUES (%s, %s, %s)
-            ON DUPLICATE KEY UPDATE
-                store_name = VALUES(store_name),
-                store_code = VALUES(store_code),
-                store_logo = VALUES(store_logo)
-            """, (
-                product['store']['name'],
-                product['store']['code'],
-                product['store']['logo']
-            ))
-
-            # sync prices table
-            cur.execute( "SELECT store_id FROM stores WHERE store_code = %s",
-                (product['store']['code'],)
-            )
-            store_id = cur.fetchone()[0]
-            cur.execute("""
-            INSERT INTO prices (product_id, store_id, price)
-            VALUES (%s, %s, %s)
-            ON DUPLICATE KEY UPDATE
-                product_id = VALUES(product_id),
-                store_id = VALUES(store_id),
-                price = VALUES(price)
-            """, (
-                product['id'],
-                store_id,
-                product['current_price']
-            ))
-
-        db.commit()
-        params["page"] += 1
-
-    cur.close()
+    sync_products_from_api(db, cur)
 
 
 @app.route('/')
@@ -208,7 +125,18 @@ def products():
                 })
 
         products_list = list(products.values())
-        return render_template("products.html", products=products_list, username=session.get("username", None))
+
+        # retrieve categories from database
+        cur.execute("""
+        SELECT category_name
+        FROM categories
+        ORDER BY category_name ASC;
+        """)
+        rows = cur.fetchall()
+        category_names = [row[0] for row in rows]
+        print(category_names)
+
+        return render_template("products.html", products=products_list, categories=category_names, username=session.get("username", None))
     except mysql.connector.Error as err:
         print(err)
         return render_template("error.html", msg="Error querying data")

@@ -3,28 +3,29 @@
 {% set placeholder_image = url_for('static', filename='images/handlevakten_produkt_placeholder.png') %}
 
 <main class="content main">
-<div id="search_box">
-    <div class="search_input_wrapper">
-        <span class="search_icon">🔍</span>
-        <input 
-            id="search" 
-            type="text" 
-            name="search" 
-            placeholder="Søk etter produkter..."
-            autocomplete="off"
-        >
-    </div>
+    <div id="search_box">
+        <div class="search_input_wrapper">
+            <span class="search_icon">🔍</span>
+            <input id="search" type="text" name="search" placeholder="Søk etter produkter..." autocomplete="off">
+        </div>
 
-    <div class="sort_wrapper">
-        <label for="sort">Sorter etter</label>
-        <select id="sort">
-            <option value="name_asc">Navn A-Å</option>
-            <option value="name_desc">Navn Å-A</option>
-            <option value="price_asc">Pris lav-høy</option>
-            <option value="price_desc">Pris høy-lav</option>
-        </select>
+        <div class="sort_wrapper">
+            <label for="sort">Sorter etter</label>
+            <select id="sort">
+                <option value="name_asc">Navn A-Å</option>
+                <option value="name_desc">Navn Å-A</option>
+                <option value="price_asc">Pris lav-høy</option>
+                <option value="price_desc">Pris høy-lav</option>
+            </select>
+
+            <label for="filterByCategory">Kategori</label>
+            <select id="filterByCategory">
+                {% for category in categories %}
+                <option value={{ category }}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </div>
     </div>
-</div>
 
     <div class="content_container">
         <div class="banner">

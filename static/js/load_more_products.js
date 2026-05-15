@@ -30,6 +30,11 @@ function createArticleElement(product) {
     img.alt = product.product_name || "Produktbilde";
     usePlaceholderIfImageFails(img);
 
+    img.onerror = function () {
+        this.onerror = null;
+        this.src = "/static/images/placeholder.jpg"
+    }
+
     let h3 = document.createElement("h3");
     h3.innerText = `${product.product_name}`;
 

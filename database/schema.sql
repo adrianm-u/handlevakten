@@ -14,15 +14,21 @@ CREATE TABLE users (
 
 CREATE TABLE categories (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
-    category_name VARCHAR(100) NOT NULL
+    category_name VARCHAR(100) NOT NULL UNIQUE,
+    depth INT
+
 );
 
 CREATE TABLE products (
     product_id INT PRIMARY KEY,
+    category_id INT,    
     product_name VARCHAR(255) NOT NULL,
     image_url VARCHAR(255),
     description TEXT,
-    updated_at DATETIME
+    updated_at DATETIME,
+    FOREIGN KEY (category_id)
+        REFERENCES categories (category_id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE stores (

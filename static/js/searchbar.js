@@ -1,3 +1,4 @@
+"use strict";
 const searchInput = document.getElementById("search");
 const sortSelect = document.getElementById("sort");
 const articleBox = document.getElementById("article-box");

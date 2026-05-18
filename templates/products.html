@@ -20,8 +20,9 @@
 
             <label for="filterByCategory">Kategori</label>
             <select id="filterByCategory">
+                <option value="" selected>Alle produkter</option>
                 {% for category in categories %}
-                <option value={{ category }}>{{ category }}</option>
+                <option value={{ category[0] }}>{{ category[1] }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -35,11 +36,8 @@
             {% for product in products %}
             <article>
                 <a href="{{ url_for('product_page') }}?id={{ product.product_id }}">
-                    <img
-                        class="product-image"
-                        src="{{ product.image_url or placeholder_image }}"
-                        alt="{{ product.product_name }}"
-                    >  
+                    <img class="product-image" src="{{ product.image_url or placeholder_image }}"
+                        alt="{{ product.product_name }}">
                     <h3>
                         {{ product.product_name }}
                     </h3>
@@ -58,7 +56,8 @@
     </div>
 </main>
 <!-- Loading js after the page was loaded is preferred for performance-->
-<script src="{{ url_for('static', filename='js/product_images.js') }}"></script>
+<script src="{{ url_for('static', filename='js/utils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/searchbar.js') }}"></script>
 <script src="{{ url_for('static', filename='js/load_more_products.js') }}"></script>
+<script src="{{ url_for('static', filename='js/filter_by_category.js')}}"></script>
 {% endblock %}

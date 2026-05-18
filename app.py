@@ -85,17 +85,43 @@ def cli_sync():
 def products():
     db = get_db()
     cur = db.cursor()
+    category_id, error = parse_non_negative_int_arg("categoryID", default=0)
+
+    if error:
+        return json_error(error, 400)
+    
     try: 
         # Query the first 20 unique product ids from the database
         offset = 0
         limit = 20
-        cur.execute(
-        """ SELECT product_id
+        if category_id == 0:
+            cur.execute(
+                """
+                SELECT product_id
+                FROM products
+                ORDER BY product_id ASC
+                LIMIT %s OFFSET %s
+                """,
+                (limit, offset)
+            )
+
+        else:
+            cur.execute(
+            """
+            SELECT product_id
             FROM products
+            WHERE category_id = %s
             ORDER BY product_id ASC
-            LIMIT %s OFFSET %s """, (limit, offset))
+            LIMIT %s OFFSET %s
+            """,
+            (category_id, limit, offset)
+            )
+
         rows = cur.fetchall()
         product_ids = [row[0] for row in rows]
+
+        if not product_ids:
+            return jsonify([]), 200
 
         # retrieve product info based on product id
         placeholders = ", ".join(["%s"] * len(product_ids))
@@ -128,15 +154,13 @@ def products():
 
         # retrieve categories from database
         cur.execute("""
-        SELECT category_name
+        SELECT category_id, category_name
         FROM categories
         ORDER BY category_name ASC;
         """)
-        rows = cur.fetchall()
-        category_names = [row[0] for row in rows]
-        print(category_names)
+        categories = cur.fetchall()
 
-        return render_template("products.html", products=products_list, categories=category_names, username=session.get("username", None))
+        return render_template("products.html", products=products_list, categories=categories, username=session.get("username", None))
     except mysql.connector.Error as err:
         print(err)
         return render_template("error.html", msg="Error querying data")
@@ -157,6 +181,7 @@ def api_products():
         A JSON array of product objects.
     """
     offset, error = parse_non_negative_int_arg("offset", default=0)
+    category_id, error = parse_non_negative_int_arg("categoryID", default=0)
 
     if error:
         return json_error(error, 400)
@@ -167,15 +192,28 @@ def api_products():
     try:
         cur = get_db().cursor()
 
-        cur.execute(
+        if category_id == 0:
+            cur.execute(
+                """
+                SELECT product_id
+                FROM products
+                ORDER BY product_id ASC
+                LIMIT %s OFFSET %s
+                """,
+                (limit, offset)
+            )
+
+        else:
+            cur.execute(
             """
             SELECT product_id
             FROM products
+            WHERE category_id = %s
             ORDER BY product_id ASC
             LIMIT %s OFFSET %s
             """,
-            (limit, offset)
-        )
+            (category_id, limit, offset)
+            )
 
         rows = cur.fetchall()
         product_ids = [row[0] for row in rows]
@@ -641,4 +679,4 @@ def logout():
     return redirect(url_for("products"))
 
 if __name__ == "__main__":
-    app.run()
+    app.run(port=8000)

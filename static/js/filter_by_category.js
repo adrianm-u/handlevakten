@@ -22,17 +22,6 @@ async function requestProducts() {
         const url = new URL(window.location.href);
         url.searchParams.set("categoryID", categoryID)
         window.history.replaceState({}, "", url);
-
-    } else {
-        const response = await fetch(`/api/products?offset=${offset}`);
-        const products = await response.json();
-        appendNewProducts(products);
-        offset += 20;
-
-        // update the url so when reloading category_id is not lost
-        const url = new URL(window.location.href);
-        url.searchParams.delete("categoryID")
-        window.history.replaceState({}, "", url);
     }
 }
 

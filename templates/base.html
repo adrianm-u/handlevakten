@@ -10,7 +10,7 @@
 
 <body>
     <header>
-        <div class="content">
+        <div>
             <div id="logo">
                 <a href={{ url_for('products') }}>
                     <img src="static/images/logo.png" alt="">
@@ -56,7 +56,10 @@
 
     <footer class="flexbox"> <!-- Footer med kontaktinformasjon og trykkbar epost -->
         <div class="contact">
-            Kontakt oss: | Tlf: +47 123 45 678 | Epost:
+            <span>Kontakt oss:</span>
+            <span>|</span>
+            <span>+47 123 45 678</span>
+            <span>|</span>
             <a href="mailto:handlevakten@noreply.com">handlevakten@noreply.com</a>
         </div>
     </footer>

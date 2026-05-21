@@ -370,7 +370,26 @@ def product_page():
                 "date": date
             })
             
-        return render_template("product_page.html", product=product), 200
+        wishlists = []
+        
+        if "user_id" in session:
+            user_id = session["user_id"]
+            cur.execute("""
+                        SELECT wishlist_id, wishlist_name
+                        FROM wishlist
+                        WHERE user_id = %s
+                        ORDER BY wishlist_name ASC
+                        """, 
+                        (session["user_id"],)
+            )
+            
+            wishlists = cur.fetchall()
+            
+        return render_template(
+            "product_page.html",
+            product=product,
+            wishlists=wishlists,
+        ), 200
     
     except mysql.connector.Error as err:
         print(err)
@@ -557,32 +576,70 @@ def view_profile():
 def view_wishlist():
     if "user_id" not in session:
         return redirect(url_for("login"))
-    
-    db = get_db()
-    cur = db.cursor()
 
-    try:     
-        user_id = session["user_id"]
+    user_id = session["user_id"]
+    raw_wishlist_id = request.args.get("wishlist_id")
+    selected_wishlist_id = None
 
-        cur.execute("""
+    if raw_wishlist_id:
+        try:
+            selected_wishlist_id = int(raw_wishlist_id)
+        except ValueError:
+            return render_error("Invalid wishlist ID", 400)
+
+    cur = None
+
+    try:
+        db = get_db()
+
+        # FIX: dictionary=True lets us use row["wishlist_id"], row["product_name"], etc.
+        cur = db.cursor(dictionary=True)
+
+        cur.execute(
+            """
             SELECT wishlist_id, wishlist_name
             FROM wishlist
             WHERE user_id = %s
             ORDER BY wishlist_id ASC
-            LIMIT 1
-        """, (user_id,))
-        wishlist_row = cur.fetchone()
+            """,
+            (user_id,)
+        )
 
-        if not wishlist_row:
-            return render_template("wishlist.html", wishlist_name="Ingen ønskeliste ennå", items=[], total=0)
+        wishlists = cur.fetchall()
 
-        wishlist_id, wishlist_name = wishlist_row
+        if not wishlists:
+            return render_template(
+                "wishlist.html",
+                wishlists=[],
+                wishlist_id=None,
+                wishlist_name="Ingen ønskeliste ennå",
+                items=[],
+                total=0
+            ), 200
 
-        cur.execute("""
+        # FIX: if no wishlist is selected, use the first wishlist
+        if selected_wishlist_id is None:
+            selected_wishlist = wishlists[0]
+        else:
+            selected_wishlist = None
+
+            for wishlist in wishlists:
+                if wishlist["wishlist_id"] == selected_wishlist_id:
+                    selected_wishlist = wishlist
+                    break
+
+            if selected_wishlist is None:
+                return render_error("Wishlist not found", 404)
+
+        wishlist_id = selected_wishlist["wishlist_id"]
+        wishlist_name = selected_wishlist["wishlist_name"]
+
+        cur.execute(
+            """
             SELECT
                 p.product_id,
                 p.product_name,
-                COUNT(DISTINCT wi.wishlist_item_id) AS quantity,
+                COUNT(*) AS quantity,
                 MIN(pr.price) AS lowest_price
             FROM wishlist_items wi
             JOIN products p ON wi.product_id = p.product_id
@@ -590,85 +647,196 @@ def view_wishlist():
             WHERE wi.wishlist_id = %s
             GROUP BY p.product_id, p.product_name
             ORDER BY p.product_name
-        """, (wishlist_id,))
+            """,
+            (wishlist_id,)
+        )
 
         items = []
         total = 0
 
-        for product_id, product_name, quantity, lowest_price in cur.fetchall():
-            price_value = float(lowest_price) if lowest_price is not None else 0
-            line_total = quantity * price_value
+        for row in cur.fetchall():
+            # FIX: this was written as price.value in your code
+            price_value = float(row["lowest_price"]) if row["lowest_price"] is not None else 0
+
+            line_total = row["quantity"] * price_value
             total += line_total
 
             items.append({
-                "product_id": product_id,
-                "product_name": product_name,
-                "quantity": quantity,
+                "product_id": row["product_id"],
+                "product_name": row["product_name"],
+                "quantity": row["quantity"],
                 "lowest_price": price_value,
                 "line_total": line_total
             })
 
-        return render_template("wishlist.html", wishlist_name=wishlist_name, items=items, total=total)
+        return render_template(
+            "wishlist.html",
+            wishlists=wishlists,
+            wishlist_id=wishlist_id,
+            wishlist_name=wishlist_name,
+            items=items,
+            total=total
+        ), 200
 
     except mysql.connector.Error as err:
         print(err)
-        return render_template("error.html", msg="Error querying data")
-    finally:
-        cur.close()
+        return render_error("Error querying wishlist data", 500)
 
+    finally:
+        if cur is not None:
+            cur.close()
+
+@app.route("/wishlist/create", methods=["POST"])
+def create_wishlist():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    
+    wishlist_name = request.form.get("wishlist_name", "").strip()
+    
+    if not wishlist_name:
+        flash("Ønskelisten må ha et navn")
+        return redirect(url_for("view_wishlist"))
+    
+    if len(wishlist_name) > 100:
+        flash("Ønskelistenavnet kan ikke være lengre enn 100 tegn")
+        return redirect(url_for("view_wishlist"))
+    
+    cur = None 
+    
+    try:
+        db = get_db()
+        cur = db.cursor()
+        
+        user_id = session["user_id"]
+        
+        # Prevent duplicate wishlist names for the same user
+        cur.execute("""
+            SELECT wishlist_id
+            FROM wishlist
+            WHERE user_id = %s AND wishlist_name = %s
+        """, (user_id, wishlist_name))
+        
+        existing_wishlist = cur.fetchone()
+        
+        if existing_wishlist:
+            flash("Du har allerede en ønskeliste med dette navnet. Vennligst velg et annet navn.")
+            return redirect(url_for("view_wishlist"))
+        
+        cur.execute("""
+            INSERT INTO wishlist (user_id, wishlist_name)
+            VALUES (%s, %s)
+        """, (user_id, wishlist_name))
+        
+        db.commit()
+        
+        new_wishlist_id = cur.lastrowid
+        
+        flash("Ønskeliste opprettet!")
+        return redirect(url_for("view_wishlist", wishlist_id=new_wishlist_id))
+    
+    except mysql.connector.Error as err:
+        print(err)
+        return render_template("Could not create wishlist", 500)
+    
+    finally:
+        if cur is not None:
+            cur.close()
 
 @app.route("/wishlist/add", methods=["POST"])
 def add_to_wishlist():
     if "user_id" not in session:
         return redirect(url_for("login"))
-    
+
     product_id = request.form.get("product_id", type=int)
+    wishlist_id = request.form.get("wishlist_id", type=int)
 
     if not product_id:
-        return redirect(url_for("products"))
+        return render_error("Missing product_id", 400)
 
-    db = get_db()
-    cur = db.cursor()
+    cur = None
 
-    try:        
+    try:
+        db = get_db()
+        cur = db.cursor()
+
         user_id = session["user_id"]
 
-        cur.execute("SELECT product_id FROM products WHERE product_id = %s", (product_id,))
-        if not cur.fetchone():
-            return redirect(url_for("products"))
+        # 1. Check that the product exists
+        cur.execute(
+            """
+            SELECT product_id
+            FROM products
+            WHERE product_id = %s
+            """,
+            (product_id,)
+        )
 
-        cur.execute("""
+        if not cur.fetchone():
+            return render_error("Product not found", 404)
+
+        # 2. If no wishlist was selected, find or create default wishlist
+        if not wishlist_id:
+            cur.execute(
+                """
+                SELECT wishlist_id
+                FROM wishlist
+                WHERE user_id = %s
+                ORDER BY wishlist_id ASC
+                LIMIT 1
+                """,
+                (user_id,)
+            )
+
+            row = cur.fetchone()
+
+            if row:
+                wishlist_id = row[0]
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO wishlist (user_id, wishlist_name)
+                    VALUES (%s, %s)
+                    """,
+                    (user_id, "Min ønskeliste")
+                )
+
+                db.commit()
+                wishlist_id = cur.lastrowid
+
+        # 3. Check that the wishlist belongs to the logged-in user
+        cur.execute(
+            """
             SELECT wishlist_id
             FROM wishlist
-            WHERE user_id = %s
-            ORDER BY wishlist_id ASC
-            LIMIT 1
-        """, (user_id,))
-        row = cur.fetchone()
+            WHERE wishlist_id = %s AND user_id = %s
+            """,
+            (wishlist_id, user_id)
+        )
 
-        if row:
-            wishlist_id = row[0]
-        else:
-            cur.execute("""
-                INSERT INTO wishlist (user_id, wishlist_name)
-                VALUES (%s, %s)
-            """, (user_id, "Min ønskeliste"))
-            db.commit()
-            wishlist_id = cur.lastrowid
+        if not cur.fetchone():
+            return render_error("Wishlist not found", 404)
 
-        cur.execute("""
-            INSERT INTO wishlist_items (wishlist_id, product_id)
+        # 4. Add product to wishlist
+        cur.execute(
+            """
+            INSERT IGNORE INTO wishlist_items (wishlist_id, product_id)
             VALUES (%s, %s)
-        """, (wishlist_id, product_id))
+            """,
+            (wishlist_id, product_id)
+        )
+
         db.commit()
 
-        return redirect(url_for("view_wishlist"))
+        flash("Produktet ble lagt til i ønskelisten.")
+        return redirect(url_for("view_wishlist", wishlist_id=wishlist_id))
 
     except mysql.connector.Error as err:
         print(err)
-        return render_template("error.html", msg="Error querying data")
+        return render_error("Could not add product to wishlist", 500)
+
     finally:
-        cur.close()
+        if cur is not None:
+            cur.close()
 
 @app.route("/logout")
 def logout():

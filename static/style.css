@@ -453,3 +453,67 @@ footer {
     color: #555;
     font-weight: 600;
 }
+
+.wishlist-create {
+    background-color: white;
+    border: 1px solid gray;
+    border-radius: 8px;
+    padding: 15px;
+    margin: 15px auto;
+    max-width: 600px;
+}
+
+.wishlist-create form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wishlist-create input {
+    padding: 8px;
+    border: 1px solid gray;
+    border-radius: 5px;
+}
+
+.wishlist-tabs {
+    margin: 15px auto;
+    max-width: 600px;
+}
+
+.wishlist-tabs ul {
+    list-style: none;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 0;
+}
+
+.wishlist-tabs a {
+    display: inline-block;
+    padding: 8px 12px;
+    border: 1px solid #02734A;
+    border-radius: 6px;
+    text-decoration: none;
+    color: #02734A;
+    background-color: white;
+}
+
+.wishlist-tabs a.active-wishlist {
+    background-color: #02734A;
+    color: white;
+}
+
+.form-error {
+    color: darkred;
+    font-weight: bold;
+    margin: 0;
+}
+
+.flash-messages {
+    max-width: 600px;
+    margin: 10px auto;
+    padding: 10px;
+    background-color: white;
+    border: 1px solid #02734A;
+    border-radius: 6px;
+}

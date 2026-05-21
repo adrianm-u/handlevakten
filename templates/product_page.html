@@ -34,10 +34,26 @@
                 <li>{{ price_history.store_name }}: {{ price_history.price_history }} kr ({{ price_history.date }})</li>
                 {% endfor %}
             </ul>
+            {% if "user_id" in session %}
             <form method="POST" action="{{ url_for('add_to_wishlist') }}">
                 <input type="hidden" name="product_id" value="{{ product.product_id }}">
+                {% if wishlists %}
+                <label for="wishlist">Velg ønskeliste:</label>
+                <select id="wishlist_id" name="wishlist_id">
+                    {% for wishlist in wishlists %}
+                    <option value="{{ wishlist[0]}}">{{ wishlist[1] }}</option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <p>Du har ingen ønskelister. En ny ønskeliste blir opprettet automatisk.</p>
+                {% endif %}
                 <button type="submit">Legg til i ønskeliste</button>
             </form>
+            {% else %}
+            <p>
+                <a href="{{ url_for('login') }}">Logg inn</a> for å legge til i ønskeliste.
+            </p>
+            {% endif %}
         </div>
     </div>
 </main>

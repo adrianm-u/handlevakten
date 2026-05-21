@@ -5,33 +5,94 @@
 <main class="content shoppinglist">
     <h2 id="current-shoppinglist">{{ wishlist_name }}</h2>
 
-    <table class="shoppinglist-table">
-        <thead>
-            <tr>
-                <th>Produktnavn</th>
-                <th>Antall</th>
-                <th>Pris/ stk.</th>
-                <th>Sum</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in items %}
-            <tr>
-                <td>
-                    <a href="{{ url_for('product_page', id=item.product_id) }}">
-                        {{ item.product_name }}
-                    </a>
-                </td>
-                <td>{{ item.quantity }}</td>
-                <td>{{ item.lowest_price }} kr per stk.</td>
-                <td>{{ item.line_total }} kr</td>
-            </tr>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="wishlist-create">
+        <h3>Lag ny ønskeliste</h3>
+
+        <form id="create-wishlist-form" method="POST" action="{{ url_for('create_wishlist') }}" novalidate>
+            <label for="wishlist_name">Navn på ønskeliste:</label>
+            <input
+                id="wishlist_name"
+                name="wishlist_name"
+                type="text"
+                maxlength="100"
+                placeholder="Ønskelistenavn.."
+            >
+
+            <p id="wishlist-name-error" class="form-error"></p>
+
+            <button type="submit">Opprett ønskeliste</button>
+        </form>
+    </section>
+
+    {% if wishlists %}
+    <section class="wishlist-tabs">
+        <h3>Dine ønskelister</h3>
+
+        <ul>
+            {% for wishlist in wishlists %}
+            <li>
+                <a
+                    href="{{ url_for('view_wishlist', wishlist_id=wishlist.wishlist_id) }}"
+                    {% if wishlist.wishlist_id == wishlist_id %}class="active-wishlist"{% endif %}
+                >
+                    {{ wishlist.wishlist_name }}
+                </a>
+            </li>
             {% endfor %}
-            <tr>
-                <td colspan="3"><strong>For hele handlelisten:</strong></td>
-                <td><strong>{{ total }} kr</strong></td>
-            </tr>
-        </tbody>
-    </table>
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if wishlist_id %}
+        {% if items %}
+        <table class="shoppinglist-table">
+            <thead>
+                <tr>
+                    <th>Produktnavn</th>
+                    <th>Antall</th>
+                    <th>Pris/stk.</th>
+                    <th>Sum</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('product_page', id=item.product_id) }}">
+                            {{ item.product_name }}
+                        </a>
+                    </td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lowest_price }} kr per stk.</td>
+                    <td>{{ item.line_total }} kr</td>
+                </tr>
+                {% endfor %}
+
+                <tr>
+                    <td colspan="3"><strong>For hele handlelisten:</strong></td>
+                    <td><strong>{{ total }} kr</strong></td>
+                </tr>
+            </tbody>
+        </table>
+        {% else %}
+        <p>Denne ønskelisten er tom.</p>
+        {% endif %}
+    {% else %}
+    <p>Du har ingen ønskelister ennå. Lag en ny ønskeliste over.</p>
+    {% endif %}
 </main>
+
+<script src="{{ url_for('static', filename='js/wishlist_form.js') }}"></script>
+
 {% endblock %}

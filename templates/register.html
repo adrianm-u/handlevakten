@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-<main class="content">
+<main class="content auth-element">
     {% with messages = get_flashed_messages() %}
     {% if messages %}
     {% for message in messages %}
@@ -10,7 +10,7 @@
     {% endif %}
     {% endwith %}
 
-    <form id="register_form" action={{ url_for('register') }} method="POST">
+    <form class="auth-form" action={{ url_for('register') }} method="POST">
         <label for="first_name">First name:</label>
         <input type="text" id="first_name" name="first_name" value="{{ first_name|default('') }}"><br>
 
@@ -98,7 +98,7 @@
 
     emailInput.addEventListener('input', validateEmailField);
 
-    registerForm.addEventListener('submit', function(event) {
+    registerForm.addEventListener('submit', function (event) {
         const email = emailInput.value.trim();
 
         if (email === '') {

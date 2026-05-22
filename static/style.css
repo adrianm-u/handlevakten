@@ -1,5 +1,6 @@
 /* THEME AND IMPORTS */
 @import url('https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Raleway:ital,wght@0,100..900;1,100..900&display=swap');
 
 /* RESET AND BASE STYLES */
 * {
@@ -251,6 +252,7 @@ nav ul h1 {
     flex-direction: row;
     justify-content: center;
     flex-wrap: wrap;
+    gap: 10px;
     background-color: #E6F2ED;
     padding: 10px;
     margin-top: 20px;
@@ -258,7 +260,7 @@ nav ul h1 {
 
 #article-box article {
     max-width: 450px;
-    flex: 1 1 280px;
+    flex: 1 1 450px;
     position: relative;
     background-color: lightgray;
     padding: 10px;
@@ -266,21 +268,68 @@ nav ul h1 {
 }
 
 #article-box a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     text-decoration: none;
     color: #111;
+}
+
+#article-box a h3 {
+    padding-top: 0.5rem;
+    font-family: Raleway, sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
 }
 
 #article-box a p {
     color: rgb(113, 111, 111);
 }
 
-#article-box img {
+.product-image {
     width: 100%;
     height: 200px;
     aspect-ratio: 1/2;
     object-fit: contain;
     background-color: white;
-    border: 2px solid gray;
+    border: 1px solid gray;
+}
+
+.product-prices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+    background-color: rgb(190, 189, 189);
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.product-price {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px;
+    border-radius: 6px;
+}
+
+.store-image {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.product-price span {
+    font-family: Inter, Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.store-image {
+    object-fit: contain;
 }
 
 #button-container {
@@ -567,7 +616,7 @@ nav ul h1 {
 }
 
 /* LOGIN PAGE */
-.login-element {
+.auth-element {
     min-height: 100vh;
     justify-content: center;
     align-items: center;
@@ -575,7 +624,7 @@ nav ul h1 {
     background-color: #E6F2ED;
 }
 
-#login_form {
+.auth-form {
     width: 100%;
     max-width: 420px;
     background-color: white;
@@ -588,13 +637,13 @@ nav ul h1 {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
-#login_form label {
+.auth-form label {
     font-weight: 600;
     color: #02734A;
 }
 
-#login_form input[type="text"],
-#login_form input[type="password"] {
+.auth-form input[type="text"],
+.auth-form input[type="password"] {
     min-height: 46px;
     border: 1px solid #c8ded5;
     border-radius: 8px;
@@ -603,12 +652,12 @@ nav ul h1 {
     font-size: 1rem;
 }
 
-#login_form input:focus {
+.auth-form input:focus {
     outline: 2px solid #02734A;
     border-color: transparent;
 }
 
-#login_form input[type="submit"] {
+.auth-form input[type="submit"] {
     margin-top: 8px;
     min-height: 46px;
     border: none;
@@ -620,21 +669,21 @@ nav ul h1 {
     cursor: pointer;
 }
 
-#login_form input[type="submit"]:hover {
+.auth-form input[type="submit"]:hover {
     background-color: #015a38;
 }
 
-.login-element p {
+.auth-element p {
     font-size: 0.95rem;
 }
 
-.login-element a {
+.auth-element a {
     color: #02734A;
     font-weight: 700;
     text-decoration: none;
 }
 
-.login-element a:hover {
+.auth-element a:hover {
     text-decoration: underline;
 }
 
@@ -732,7 +781,7 @@ nav ul h1 {
     }
 
     /* Wishlist */
-        .shoppinglist {
+    .shoppinglist {
         gap: 10px;
     }
 
@@ -753,8 +802,9 @@ nav ul h1 {
     .shoppinglist-table {
         min-width: 550px;
     }
-        /* LOGIN */
-    .login-element {
+
+    /* LOGIN */
+    .auth-element {
         min-height: auto;
         padding: 16px;
         justify-content: flex-start;
@@ -784,7 +834,7 @@ nav ul h1 {
         font-size: 0.95rem;
     }
 
-    .login-element p {
+    .auth-element p {
         max-width: 340px;
         text-align: center;
         font-size: 0.9rem;

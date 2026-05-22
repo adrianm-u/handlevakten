@@ -26,15 +26,25 @@ function createArticleElement(product) {
     let h3 = document.createElement("h3");
     h3.innerText = `${product.product_name}`;
 
-    let p = document.createElement("p");
-    let priceText = product.prices_at_store
-        .map(p => `${p.price} kr hos ${p.store_name}`) // loops over each item and converts it into a string
-        .join(", "); // combines all strings into a line separated by commas
-    p.innerHTML = priceText;
+    let pricesEl = document.createElement("div");
+    pricesEl.classList.add("product-prices");
+
+    for (let store of product.prices_at_store) {
+        let priceEl = document.createElement("div");
+        priceEl.classList.add("product-price");
+        let storeImg = document.createElement("img");
+        storeImg.classList.add("store-image");
+        storeImg.src = store.store_logo || PRODUCT_PLACEHOLDER_IMAGE;
+        let spanEl = document.createElement("span")
+        spanEl.innerHTML = `${store.price},-`
+        priceEl.appendChild(storeImg);
+        priceEl.appendChild(spanEl);
+        pricesEl.appendChild(priceEl);
+    }
 
     a.appendChild(img);
     a.appendChild(h3);
-    a.appendChild(p);
+    a.appendChild(pricesEl);
     article.appendChild(a);
 
     return article;

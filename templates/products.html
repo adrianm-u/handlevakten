@@ -41,11 +41,14 @@
                     <h3>
                         {{ product.product_name }}
                     </h3>
-                    <p>
-                        {% for entry in product.prices_at_store %}
-                        {{ entry.price }} kr hos {{ entry.store_name }}{% if not loop.last %}, {% endif %}
+                    <div class="product-prices">
+                        {% for store in product["prices_at_store"]%}
+                        <div class="product-price">
+                            <img class="store-image" src="{{ store['store_logo'] }}" alt="{{ store['store_name'] }}">
+                            <span>{{ store['price'] }},-</span>
+                        </div>
                         {% endfor %}
-                    </p>
+                    </div>
                 </a>
             </article>
             {% endfor %}

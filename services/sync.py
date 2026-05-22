@@ -18,7 +18,7 @@ def sync_products_from_api(db, cur):
             print(f"Skipping page {params['page']} due to server error {response.status_code}")
             params["page"] += 1
             continue
-        response.raise_for_status() # raise error is status code != 200
+        response.raise_for_status() # raise error if status code != 200
 
         payload = response.json()
         products = payload["data"]
@@ -27,14 +27,16 @@ def sync_products_from_api(db, cur):
             break
 
         for product in products:
-            print("Alle kategoriene: ", product["category"])
+            # ignore products without a valid ean(since it's used as identification for each product)
+            if product["ean"] is None:
+                continue
+
             # A product has more then one categories with different depths
-            # We choose and implement the most general category for now (depth = -1)
+            # We choose and implement the most general category for now (lowest depth)
             category = None
             for cat in product.get("category") or []:
                 if category is None or cat["depth"] < category["depth"]:
                     category = cat
-            print("Valgt kategori: ", category) 
             if category is None:
                 category = {
                     "name":"Ukategorisert",
@@ -61,7 +63,7 @@ def sync_products_from_api(db, cur):
             
             cur.execute(
             """
-            INSERT INTO products (product_id, category_id, product_name, image_url, description, updated_at)
+            INSERT INTO products (ean, category_id, product_name, image_url, description, updated_at)
             VALUES (%s, %s, %s, %s, %s, NOW())
             ON DUPLICATE KEY UPDATE
                 category_id = VALUES(category_id),
@@ -70,7 +72,7 @@ def sync_products_from_api(db, cur):
                 description = VALUES(description), 
                 updated_at = NOW()
             """,  (
-                product['id'],
+                product['ean'],
                 category_id,
                 product['name'],
                 product['image'],
@@ -93,19 +95,21 @@ def sync_products_from_api(db, cur):
             ))
 
             # sync prices table
-            cur.execute( "SELECT store_id FROM stores WHERE store_code = %s",
+            cur.execute( "SELECT store_id FROM stores WHERE store_code = %s;",
                 (product['store']['code'],)
             )
             store_id = cur.fetchone()[0]
+            cur.execute("SELECT product_id FROM products where ean = %s;", 
+                (product['ean'],))
+            product_id = cur.fetchone()[0]
+
             cur.execute("""
             INSERT INTO prices (product_id, store_id, price)
             VALUES (%s, %s, %s)
             ON DUPLICATE KEY UPDATE
-                product_id = VALUES(product_id),
-                store_id = VALUES(store_id),
                 price = VALUES(price)
             """, (
-                product['id'],
+                product_id,
                 store_id,
                 product['current_price']
             ))

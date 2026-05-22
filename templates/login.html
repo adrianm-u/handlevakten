@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-<main class="content login-element">
+<main class="content auth-element">
     {% with messages = get_flashed_messages() %}
     {% if messages %}
     {% for message in messages %}
@@ -9,7 +9,7 @@
     {% endfor %}
     {% endif %}
     {% endwith %}
-    <form id="login_form" action={{ url_for('login') }} method="POST">
+    <form class="auth-form" action={{ url_for('login') }} method="POST">
         <label for="email">Email: </label>
         <input type="text" id="email" name="email">
         <label for="password">Password: </label>

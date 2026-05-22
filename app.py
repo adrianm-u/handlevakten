@@ -126,7 +126,7 @@ def products():
         # retrieve product info based on product id
         placeholders = ", ".join(["%s"] * len(product_ids))
         cur.execute(
-        f""" SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name 
+        f""" SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name, s.store_logo 
             FROM products p 
             JOIN prices pr ON p.product_id = pr.product_id 
             JOIN stores s ON pr.store_id = s.store_id
@@ -134,7 +134,7 @@ def products():
         )
 
         products = {}
-        for (product_id, product_name, image_url, price, store_name) in cur:
+        for (product_id, product_name, image_url, price, store_name, store_logo) in cur:
             if product_id not in products:
                 products[product_id] = {
                     "product_id": product_id,
@@ -142,16 +142,17 @@ def products():
                     "image_url": image_url,
                     "prices_at_store": [{
                         "store_name":  store_name,
+                        "store_logo": store_logo,
                         "price": price}],
                 }
             else:
                 products[product_id]["prices_at_store"].append({
                     "store_name": store_name,
+                    "store_logo": store_logo,
                     "price": price
                 })
 
         products_list = list(products.values())
-
         # retrieve categories from database
         cur.execute("""
         SELECT category_id, category_name
@@ -226,7 +227,7 @@ def api_products():
 
         cur.execute(
             f"""
-            SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name
+            SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name, s.store_logo
             FROM products p
             LEFT JOIN prices pr ON p.product_id = pr.product_id
             LEFT JOIN stores s ON pr.store_id = s.store_id
@@ -238,20 +239,26 @@ def api_products():
 
         rows = cur.fetchall()
 
-        for product_id, product_name, image_url, price, store_name in rows:
+        for product_id, product_name, image_url, price, store_name, store_logo in rows:
             if product_id not in products:
                 products[product_id] = {
                     "product_id": product_id,
                     "product_name": product_name,
                     "image_url": image_url,
-                    "prices_at_store": []
+                    "prices_at_store": [{
+                        "store_name": store_name,
+                        "store_logo": store_logo,
+                        "price": price
+                }]
                 }
-
-            if price is not None and store_name is not None:
-                products[product_id]["prices_at_store"].append({
-                    "store_name": store_name,
-                    "price": price
-                })
+            else:
+                products[product_id]["prices_at_store"].append(
+                    {
+                        "store_name": store_name,
+                        "store_logo": store_logo,
+                        "price": price
+                    }
+                )
 
         products_list = list(products.values())
 

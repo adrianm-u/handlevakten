@@ -20,7 +20,8 @@ CREATE TABLE categories (
 );
 
 CREATE TABLE products (
-    product_id INT PRIMARY KEY,
+    product_id INT AUTO_INCREMENT PRIMARY KEY,
+    ean VARCHAR(50) NOT NULL UNIQUE,
     category_id INT,    
     product_name VARCHAR(255) NOT NULL,
     image_url VARCHAR(255),
@@ -34,7 +35,7 @@ CREATE TABLE products (
 CREATE TABLE stores (
     store_id INT AUTO_INCREMENT PRIMARY KEY,
     store_name VARCHAR(100) NOT NULL,
-    store_code VARCHAR(100) NOT NULL,
+    store_code VARCHAR(100) NOT NULL UNIQUE,
     store_logo VARCHAR(255)
 );
 
@@ -42,7 +43,8 @@ CREATE TABLE prices (
     price_id INT AUTO_INCREMENT PRIMARY KEY,
     product_id INT NOT NULL,
     store_id INT NOT NULL,
-    price INT NOT NULL CHECK (price >= 0),
+    price DECIMAL(10,2) NOT NULL CHECK (price >= 0),
+    UNIQUE (product_id, store_id),
     FOREIGN KEY (product_id)
         REFERENCES products (product_id)
         ON DELETE CASCADE,

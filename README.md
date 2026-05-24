@@ -23,6 +23,13 @@ Kjør denne kommandoen i terminalen for å opprette databasen og tabellene:
 mysql -u root -p < database/schema.sql | cmd /c "mysql -u root -p < database\schema.sql"
 ```
 
+Hvis du vil fylle databasen med eksempeldata etterpå, kan du kjøre:
+
+```bash
+mysql -u root -p handlevaktenDB < database/example_data.sql
+```
+Selv om databasen skal fylles med produktdata fra Kassal API (neste steg), inneholder example_data.sql en eksempelbruker som gjør det mulig å teste login-funksjonalitetet. 
+
 Dette oppretter blant annet tabellene for:
 
 - `users`

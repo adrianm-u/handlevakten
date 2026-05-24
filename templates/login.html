@@ -2,13 +2,16 @@
 
 {% block content %}
 <main class="content auth-element">
-    {% with messages = get_flashed_messages() %}
-    {% if messages %}
-    {% for message in messages %}
-    <p>{{ message }}</p>
-    {% endfor %}
-    {% endif %}
-    {% endwith %}
+    <section aria-live="polite">
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        {% for message in messages %}
+        <p>{{ message }}</p>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </section>
+
     <form class="auth-form" action={{ url_for('login') }} method="POST">
         <label for="email">Email: </label>
         <input type="text" id="email" name="email">

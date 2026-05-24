@@ -10,50 +10,46 @@
 
 <body>
     <header>
-        <div>
-            <div id="logo">
-                <a href={{ url_for('products') }}>
-                    <img src="static/images/logo.png" alt="">
-                    <h1>Handlevakten</h1>
-                </a> <!-- Nettsidens logo -->
-            </div>
-            <nav> <!-- Navigasjon til andre sider -->
-                <ul>
-                    <li>
-                        <a href={{ url_for('products') }}>
-                            <img src="static/images/home.png" alt="">
-                            <h1>Forside</h1>
-                        </a>
-                    </li>
-                    <li>
-
-                        <a href="{{ url_for('view_wishlist') }}">
-                            <img src="static/images/heart.png" alt="">
-                            <h1>Ønskeliste</h1>
-                        </a>
-                    </li>
-                    <li>
-                        <a href={{ url_for('view_profile') }}>
-                            <img src="static/images/user.png" alt="">
-                            <h1>
-                                {% if "username" in session %}
-                                Hei {{ session["username"] }}!<br>
-                                <a href={{ url_for('logout') }}>Logout</a>
-                                {% else %}
-                                Min profil
-                                {% endif %}
-                            </h1>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+        <div id="logo">
+            <a href={{ url_for('products') }}>
+                <img src="static/images/logo.png" alt="">
+                <span>Handlevakten</span>
+            </a> <!-- Nettsidens logo -->
         </div>
-    </header>
+        <nav> <!-- Navigasjon til andre sider -->
+            <ul>
+                <li>
+                    <a href={{ url_for('products') }}>
+                        <img src="static/images/home.png" alt="">
+                        <span>Forside</span>
+                    </a>
+                </li>
+                <li>
 
+                    <a href="{{ url_for('view_wishlist') }}">
+                        <img src="static/images/heart.png" alt="">
+                        <span>Ønskeliste</span>
+                    </a>
+                </li>
+                <li>
+                    <a href={{ url_for('view_profile') }}>
+                        <img src="static/images/user.png" alt="">
+                        <span>
+                            {% if "username" in session %}
+                            Hei {{ session["username"] }}!<br>
+                            <a href={{ url_for('logout') }}>Logout</a>
+                            {% else %}
+                            Min profil
+                            {% endif %}
+                        </span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </header>
     {% block content %}
 
     {% endblock %}
-
     <footer class="flexbox"> <!-- Footer med kontaktinformasjon og trykkbar epost -->
         <div class="contact">
             <span>Kontakt oss:</span>

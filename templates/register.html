@@ -2,19 +2,21 @@
 
 {% block content %}
 <main class="content auth-element">
-    {% with messages = get_flashed_messages() %}
-    {% if messages %}
-    {% for message in messages %}
-    <p>{{ message }}</p>
-    {% endfor %}
-    {% endif %}
-    {% endwith %}
+    <section aria-live="polite">
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        {% for message in messages %}
+        <p>{{ message }}</p>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </section>
 
     <form class="auth-form" action={{ url_for('register') }} method="POST">
         <label for="first_name">First name:</label>
         <input type="text" id="first_name" name="first_name" value="{{ first_name|default('') }}"><br>
 
-        <label for=" last_name">Last name:</label>
+        <label for="last_name">Last name:</label>
         <input type="text" id="last_name" name="last_name" value="{{ last_name|default('') }}"><br>
 
         <label for="email">Email: </label>
@@ -28,5 +30,5 @@
     </form>
 </main>
 
-<script src="{{ url_for('static', filename='js/login_and_register.js') }}"></script>
+<script src="{{ url_for('static', filename='js/authentication.js') }}"></script>
 {% endblock %}

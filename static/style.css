@@ -101,6 +101,7 @@ nav {
     top: 0px;
     width: 100%;
     border-bottom: 1px solid black;
+    padding: 2px;
 }
 
 #logo a {
@@ -115,10 +116,11 @@ nav {
     margin: 5px;
 }
 
-#logo h1 {
+#logo span {
     margin-top: 0;
     margin-bottom: 5px;
     font-weight: 500;
+    font-size: 0.8rem;
     color: #ffffff;
 }
 
@@ -155,7 +157,7 @@ nav ul img {
     height: 40px;
 }
 
-nav ul h1 {
+nav ul span {
     color: #ffffff;
     font-size: 0.9rem;
     font-weight: 200;

@@ -6,13 +6,13 @@
     <h2 id="current-shoppinglist">{{ wishlist_name }}</h2>
 
     {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            <div class="flash-messages">
-                {% for message in messages %}
-                    <p>{{ message }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+    {% if messages %}
+    <div class="flash-messages">
+        {% for message in messages %}
+        <p>{{ message }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
     {% endwith %}
 
     <section class="wishlist-create">
@@ -20,13 +20,7 @@
 
         <form id="create-wishlist-form" method="POST" action="{{ url_for('create_wishlist') }}" novalidate>
             <label for="wishlist_name">Navn på ønskeliste:</label>
-            <input
-                id="wishlist_name"
-                name="wishlist_name"
-                type="text"
-                maxlength="100"
-                placeholder="Ønskelistenavn.."
-            >
+            <input id="wishlist_name" name="wishlist_name" type="text" maxlength="100" placeholder="Ønskelistenavn..">
 
             <p id="wishlist-name-error" class="form-error"></p>
 
@@ -41,10 +35,8 @@
         <ul>
             {% for wishlist in wishlists %}
             <li>
-                <a
-                    href="{{ url_for('view_wishlist', wishlist_id=wishlist.wishlist_id) }}"
-                    {% if wishlist.wishlist_id == wishlist_id %}class="active-wishlist"{% endif %}
-                >
+                <a href="{{ url_for('view_wishlist', wishlist_id=wishlist.wishlist_id) }}" {% if
+                    wishlist.wishlist_id==wishlist_id %}class="active-wishlist" {% endif %}>
                     {{ wishlist.wishlist_name }}
                 </a>
             </li>
@@ -54,6 +46,7 @@
     {% endif %}
 
     {% if wishlist_id %}
+    <section>
         {% if items %}
         <table class="shoppinglist-table">
             <thead>
@@ -88,9 +81,10 @@
         {% else %}
         <p>Denne ønskelisten er tom.</p>
         {% endif %}
-    {% else %}
-    <p>Du har ingen ønskelister ennå. Lag en ny ønskeliste over.</p>
-    {% endif %}
+        {% else %}
+        <p>Du har ingen ønskelister ennå. Lag en ny ønskeliste over.</p>
+        {% endif %}
+    </section>
 </main>
 
 <script src="{{ url_for('static', filename='js/wishlist_form.js') }}"></script>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
 <main class="content">
-    <strong>Error {{ status_code || default("") }}: </strong> {{ msg }}
+    <strong>Error {{ status_code | default("") }}: </strong> {{ msg }}
 </main>
 {% endblock %}

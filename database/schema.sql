@@ -81,6 +81,7 @@ CREATE TABLE wishlist_items (
     wishlist_item_id INT AUTO_INCREMENT PRIMARY KEY,
     wishlist_id INT NOT NULL,
     product_id INT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
     UNIQUE (wishlist_id , product_id),
     FOREIGN KEY (wishlist_id)
         REFERENCES wishlist (wishlist_id)

@@ -545,6 +545,7 @@ def register():
                 cur.execute(sql, (email, hash, first_name, last_name, "user"))
                 db.commit()
                 flash("Registrering vellykket!")
+                return redirect(url_for("login"))
         except mysql.connector.Error as err:
             print(err)
             return render_error("Error registering user", 500)
@@ -572,7 +573,21 @@ def view_profile():
         sql = ("SELECT first_name, last_name, email, created_at FROM users WHERE user_id=%s")
         cur.execute(sql, (user_id,))
         user = cur.fetchone()
-        return render_template("profile_page.html", first_name=user[0], last_name=user[1], email=user[2], created_at=user[3])
+
+        cur.execute(
+            "SELECT wishlist_id, wishlist_name FROM wishlist WHERE user_id = %s ORDER BY wishlist_name ASC",
+            (user_id,),
+        )
+        wishlists = cur.fetchall()
+
+        return render_template(
+            "profile_page.html",
+            first_name=user[0],
+            last_name=user[1],
+            email=user[2],
+            created_at=user[3],
+            wishlists=wishlists,
+        )
     except mysql.connector.Error as err:
         print(err)
         return render_template("error.html", msg="Error querying data")
@@ -582,6 +597,7 @@ def view_profile():
 @app.route("/wishlist")
 def view_wishlist():
     if "user_id" not in session:
+        flash("Vennligst logg inn for å se ønskelister.")
         return redirect(url_for("login"))
 
     user_id = session["user_id"]
@@ -646,13 +662,13 @@ def view_wishlist():
             SELECT
                 p.product_id,
                 p.product_name,
-                COUNT(*) AS quantity,
+                wi.quantity AS quantity,
                 MIN(pr.price) AS lowest_price
             FROM wishlist_items wi
             JOIN products p ON wi.product_id = p.product_id
             LEFT JOIN prices pr ON p.product_id = pr.product_id
             WHERE wi.wishlist_id = %s
-            GROUP BY p.product_id, p.product_name
+            GROUP BY p.product_id, p.product_name, wi.quantity
             ORDER BY p.product_name
             """,
             (wishlist_id,)
@@ -689,6 +705,93 @@ def view_wishlist():
         print(err)
         return render_error("Error querying wishlist data", 500)
 
+    finally:
+        if cur is not None:
+            cur.close()
+
+@app.route("/wishlist/remove_item", methods=["POST"])
+def remove_wishlist_item():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    wishlist_id = request.form.get("wishlist_id", type=int)
+    product_id = request.form.get("product_id", type=int)
+    if not wishlist_id or not product_id:
+        flash("Ugyldig forespørsel.")
+        return redirect(url_for("view_wishlist"))
+
+    cur = None
+    try:
+        db = get_db()
+        cur = db.cursor()
+
+        user_id = session["user_id"]
+        cur.execute(
+            "SELECT wishlist_id FROM wishlist WHERE wishlist_id = %s AND user_id = %s",
+            (wishlist_id, user_id),
+        )
+        if not cur.fetchone():
+            flash("Ønskelisten ble ikke funnet.")
+            return redirect(url_for("view_wishlist"))
+
+        cur.execute(
+            "DELETE FROM wishlist_items WHERE wishlist_id = %s AND product_id = %s",
+            (wishlist_id, product_id),
+        )
+        db.commit()
+
+        flash("Produkt fjernet fra ønskelisten.")
+        return redirect(url_for("view_wishlist", wishlist_id=wishlist_id))
+    except mysql.connector.Error as err:
+        print(err)
+        return render_error("Kunne ikke fjerne produkt", 500)
+    finally:
+        if cur is not None:
+            cur.close()
+
+
+@app.route("/wishlist/update_quantity", methods=["POST"]) 
+def update_wishlist_quantity():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    wishlist_id = request.form.get("wishlist_id", type=int)
+    product_id = request.form.get("product_id", type=int)
+    quantity = request.form.get("quantity", type=int)
+
+    if not wishlist_id or not product_id or not quantity or quantity < 1:
+        flash("Ugyldig antall.")
+        return redirect(url_for("view_wishlist"))
+
+    cur = None
+    try:
+        db = get_db()
+        cur = db.cursor()
+
+        user_id = session["user_id"]
+        cur.execute(
+            "SELECT wishlist_id FROM wishlist WHERE wishlist_id = %s AND user_id = %s",
+            (wishlist_id, user_id),
+        )
+        if not cur.fetchone():
+            flash("Ønskelisten ble ikke funnet.")
+            return redirect(url_for("view_wishlist"))
+
+        cur.execute(
+            "UPDATE wishlist_items SET quantity = %s WHERE wishlist_id = %s AND product_id = %s",
+            (quantity, wishlist_id, product_id),
+        )
+
+        if cur.rowcount == 0:
+            flash("Produktet ble ikke funnet i ønskelisten.")
+            return redirect(url_for("view_wishlist", wishlist_id=wishlist_id))
+
+        db.commit()
+        flash("Antall oppdatert.")
+        return redirect(url_for("view_wishlist", wishlist_id=wishlist_id))
+    except mysql.connector.Error as err:
+        print(err)
+        return render_error("Kunne ikke oppdatere antall", 500)
     finally:
         if cur is not None:
             cur.close()
@@ -745,6 +848,49 @@ def create_wishlist():
         print(err)
         return render_template("Could not create wishlist", 500)
     
+    finally:
+        if cur is not None:
+            cur.close()
+
+@app.route("/wishlist/delete", methods=["POST"])
+def delete_wishlist():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    wishlist_id = request.form.get("wishlist_id", type=int)
+    if not wishlist_id:
+        flash("Ugyldig ønskeliste.")
+        return redirect(url_for("view_wishlist"))
+
+    cur = None
+    try:
+        db = get_db()
+        cur = db.cursor()
+
+        user_id = session["user_id"]
+        cur.execute(
+            "SELECT wishlist_id FROM wishlist WHERE wishlist_id = %s AND user_id = %s",
+            (wishlist_id, user_id),
+        )
+        if not cur.fetchone():
+            flash("Ønskelisten ble ikke funnet.")
+            return redirect(url_for("view_wishlist"))
+
+        cur.execute(
+            "DELETE FROM wishlist_items WHERE wishlist_id = %s",
+            (wishlist_id,),
+        )
+        cur.execute(
+            "DELETE FROM wishlist WHERE wishlist_id = %s",
+            (wishlist_id,),
+        )
+        db.commit()
+
+        flash("Ønskelisten er slettet.")
+        return redirect(url_for("view_wishlist"))
+    except mysql.connector.Error as err:
+        print(err)
+        return render_error("Kunne ikke slette ønskelisten", 500)
     finally:
         if cur is not None:
             cur.close()
@@ -826,8 +972,9 @@ def add_to_wishlist():
         # 4. Add product to wishlist
         cur.execute(
             """
-            INSERT IGNORE INTO wishlist_items (wishlist_id, product_id)
-            VALUES (%s, %s)
+            INSERT INTO wishlist_items (wishlist_id, product_id, quantity)
+            VALUES (%s, %s, 1)
+            ON DUPLICATE KEY UPDATE quantity = quantity + 1
             """,
             (wishlist_id, product_id)
         )

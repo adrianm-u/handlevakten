@@ -5,6 +5,13 @@
 <main class="content shoppinglist">
     <h2 id="current-shoppinglist">{{ wishlist_name }}</h2>
 
+    {% if wishlist_id %}
+    <form method="POST" action="{{ url_for('delete_wishlist') }}" class="delete-wishlist-form">
+        <input type="hidden" name="wishlist_id" value="{{ wishlist_id }}">
+        <button type="submit" class="delete-wishlist-button">Slett denne ønskelisten</button>
+    </form>
+    {% endif %}
+
     {% with messages = get_flashed_messages() %}
     {% if messages %}
     <div class="flash-messages">
@@ -20,7 +27,7 @@
 
         <form id="create-wishlist-form" method="POST" action="{{ url_for('create_wishlist') }}" novalidate>
             <label for="wishlist_name">Navn på ønskeliste:</label>
-            <input id="wishlist_name" name="wishlist_name" type="text" maxlength="100" placeholder="Ønskelistenavn..">
+            <input id="wishlist_name" name="wishlist_name" type="text" maxlength="100" placeholder="Ønskelistenavn...">
 
             <p id="wishlist-name-error" class="form-error"></p>
 
@@ -55,6 +62,7 @@
                     <th>Antall</th>
                     <th>Pris/stk.</th>
                     <th>Sum</th>
+                    <th>Handling</th>
                 </tr>
             </thead>
 
@@ -66,14 +74,28 @@
                             {{ item.product_name }}
                         </a>
                     </td>
-                    <td>{{ item.quantity }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('update_wishlist_quantity') }}" class="update-quantity-form">
+                            <input type="hidden" name="wishlist_id" value="{{ wishlist_id }}">
+                            <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" class="quantity-input">
+                            <button type="submit" class="update-quantity-button">Oppdater</button>
+                        </form>
+                    </td>
                     <td>{{ item.lowest_price }} kr per stk.</td>
                     <td>{{ item.line_total }} kr</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('remove_wishlist_item') }}">
+                            <input type="hidden" name="wishlist_id" value="{{ wishlist_id }}">
+                            <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                            <button type="submit" class="remove-item-button">Fjern</button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
 
                 <tr>
-                    <td colspan="3"><strong>For hele handlelisten:</strong></td>
+                    <td colspan="4"><strong>For hele handlelisten:</strong></td>
                     <td><strong>{{ total }} kr</strong></td>
                 </tr>
             </tbody>

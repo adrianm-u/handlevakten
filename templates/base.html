@@ -36,13 +36,18 @@
                         <img src="static/images/user.png" alt="">
                         <span>
                             {% if "username" in session %}
-                            Hei {{ session["username"] }}!<br>
-                            <a href={{ url_for('logout') }}>Logout</a>
+                            Hei {{ session["username"] }}!
                             {% else %}
                             Min profil
                             {% endif %}
                         </span>
                     </a>
+                    {% if "username" in session %}
+                    <a class="logout-link" href={{ url_for('logout') }}>
+                        <img src="static/images/logout.png" alt="Logout" style="height:20px;margin-right:6px;vertical-align:middle;">
+                        <span>Logout</span>
+                    </a>
+                    {% endif %}
                 </li>
             </ul>
         </nav>
@@ -56,7 +61,7 @@
             <span>|</span>
             <span>+47 123 45 678</span>
             <span>|</span>
-            <a href="mailto:handlevakten@noreply.com">handlevakten@noreply.com</a>
+            <a href="mailto:kontakt@handlevakten.no">kontakt@handlevakten.no</a>
         </div>
     </footer>
 </body>

@@ -7,16 +7,22 @@
         <p>Her er en oversikt over dine lagrede handlelister og personopplysninger.</p>
         <p><strong>Navn:</strong> {{ first_name }} {{ last_name }}</p>
         <p><strong>E-post:</strong> {{ email }}<button type="button">Endre</button></p>
-        <p><strong>Kontoen ble opprettet: </strong> {{ created_at }} <button type="button">Endre</button></p>
+        <p><strong>Kontoen ble opprettet: </strong> {{ created_at }}</p>
     </section>
 
     <section>
         <h2>Lagrede handlelister</h2>
+        {% if wishlists %}
         <ul>
-            <li><a href="shoppinglist.html">Handleliste</a></li>
-            <li>Handleliste helg</li>
-            <li>Julemiddag</li>
+            {% for wishlist in wishlists %}
+            <li>
+                <a href="{{ url_for('view_wishlist') }}?wishlist_id={{ wishlist[0] }}">{{ wishlist[1] }}</a>
+            </li>
+            {% endfor %}
         </ul>
+        {% else %}
+        <p>Du har ingen lagrede handlelister enda.</p>
+        {% endif %}
     </section>
 </main>
 {% endblock %}

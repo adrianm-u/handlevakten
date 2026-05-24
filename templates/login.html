@@ -13,11 +13,11 @@
     </section>
 
     <form class="auth-form" action={{ url_for('login') }} method="POST">
-        <label for="email">Email: </label>
+        <label for="email">E-post:</label>
         <input type="text" id="email" name="email">
-        <label for="password">Password: </label>
+        <label for="password">Passord:</label>
         <input type="password" id="password" name="password">
-        <input type="submit" value="Login">
+        <input type="submit" value="Logg inn">
     </form>
     <p>Har du ikke en konto ennå?
         <a href={{ url_for('register') }}>Opprett konto</a>

@@ -1,6 +1,7 @@
 from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
-from services.sync import sync_products_from_api
+from services.sync_database import sync_products_from_api
+from services.vector_search import search_product_ids
 import mysql.connector
 import json
 import re
@@ -78,7 +79,8 @@ def cli_sync():
     """Flask CLI command for starting the products synchronization from the terminal."""
     db = get_db()
     cur = db.cursor(buffered=True)
-    sync_products_from_api(db, cur)
+    vector_cur = db.cursor(dictionary=True)
+    sync_products_from_api(db, cur, vector_cur)
 
 
 @app.route('/')
@@ -274,39 +276,66 @@ def api_products():
             
 @app.route("/api/search-products")
 def search_products():
+    """
+    Search products by meaning.
+
+    Query parameters:
+        q - the user's search text
+        sort - how the final results should be ordered
+    """
     query = request.args.get("q", "").strip()
     sort = request.args.get("sort", "name_asc")
 
-    sort_options = {
-        "name_asc": "p.product_name ASC",
-        "name_desc": "p.product_name DESC",
-        "price_asc": "MIN(pr.price) IS NULL, MIN(pr.price) ASC",
-        "price_desc": "MIN(pr.price) IS NULL, MIN(pr.price) DESC",
-    }
-
-    order_by = sort_options.get(sort, sort_options["name_asc"])
-
     db = get_db()
-    cur = db.cursor(dictionary=True)
+    cur = db.cursor()
 
     try:
-        cur.execute(f"""
-            SELECT
-                p.product_id,
-                p.product_name,
-                p.image_url,
-                MIN(pr.price) AS price
-            FROM products p
-            LEFT JOIN prices pr ON p.product_id = pr.product_id
-            WHERE p.product_name LIKE %s
-               OR p.description LIKE %s
-            GROUP BY p.product_id, p.product_name, p.image_url
-            ORDER BY {order_by}
-            LIMIT 50
-        """, (f"%{query}%", f"%{query}%"))
+        # Find the most relevant product IDs using the vector database
+        product_ids = search_product_ids(query, limit=50)
 
-        products = cur.fetchall()
-        return jsonify(products)
+        if not product_ids:
+            return jsonify([])
+        
+        placeholders = ", ".join(["%s"] * len(product_ids))
+        # retrieve product info based on product id
+        cur.execute(
+        f""" SELECT p.product_id, p.product_name, p.image_url, pr.price, s.store_name, s.store_logo
+            FROM products p 
+            JOIN prices pr ON p.product_id = pr.product_id 
+            JOIN stores s ON pr.store_id = s.store_id
+            WHERE p.product_id IN ({placeholders})
+            """, tuple(product_ids)
+            
+        )
+        products = {}
+        for (product_id, product_name, image_url, price, store_name, store_logo) in cur.fetchall():
+            if product_id not in products:
+                products[product_id] = {
+                    "product_id": product_id,
+                    "product_name": product_name,
+                    "image_url": image_url,
+                    "prices_at_store": [{
+                        "store_name":  store_name,
+                        "store_logo": store_logo,
+                        "price": price}],
+                }
+            else:
+                products[product_id]["prices_at_store"].append({
+                    "store_name": store_name,
+                    "store_logo": store_logo,
+                    "price": price
+                })
+
+        # SQL doesn't keep ChromaDBs ranking order
+        # Therefore, product_ids is used to define ranking order
+        ordered_products = [
+            products[product_id]
+            for product_id in product_ids
+            if product_id in products
+        ]
+
+        return jsonify(ordered_products)
+
 
     finally:
         cur.close()

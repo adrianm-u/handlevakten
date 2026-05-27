@@ -1,6 +1,8 @@
 import requests
+import time
+from services.vector_search import index_products
 
-def sync_products_from_api(db, cur):
+def sync_products_from_api(db, cur, vector_cur):
     """Fetches paginated product data from the Kassal API and stores it in the local database,
     updating existing rows when the same product already exists."""
 
@@ -11,9 +13,28 @@ def sync_products_from_api(db, cur):
     headers = { # optional parameter to request.get()
         "Authorization": f"Bearer {token}",
     }
+
+    # Kassal API has a rate limit of 60 calls per minute
+    min_interval = 1.0
+    last_request_time = 0.0
+
     while api_url:
+        now = time.monotonic()
+        elapsed = now - last_request_time
+        if elapsed < min_interval:
+            time.sleep(min_interval - elapsed)
+        last_request_time = time.monotonic()
+
         # API call
         response = requests.get(api_url, headers=headers, params=params, timeout=5)
+
+        if response.status_code == 429: # too many requests
+            retry_after = response.headers.get("Retry-After")
+            wait_time = int(retry_after) if retry_after and retry_after.isdigit() else 5
+            print(f"Rate limited. Waiting {wait_time} seconds before trying again.")
+            time.sleep(wait_time)
+            continue
+
         if response.status_code in (500, 502, 503, 504):
             print(f"Skipping page {params['page']} due to server error {response.status_code}")
             params["page"] += 1
@@ -25,7 +46,11 @@ def sync_products_from_api(db, cur):
 
         if not products:
             break
-
+        
+        # Save products that get updated/created to later update the vector database
+        # We use ean as the control key for reindexing
+        products_to_update = list()
+        
         for product in products:
             # ignore products without a valid ean(since it's used as identification for each product)
             if product["ean"] is None:
@@ -61,6 +86,8 @@ def sync_products_from_api(db, cur):
             """, (category["name"],))
             category_id = cur.fetchone()[0]
             
+            products_to_update.append(product['ean'])
+
             cur.execute(
             """
             INSERT INTO products (ean, category_id, product_name, image_url, description, updated_at)
@@ -114,8 +141,25 @@ def sync_products_from_api(db, cur):
                 product['current_price']
             ))
 
-            db.commit()
+        db.commit()
+
+        # Update vector database
+        placeholders = ", ".join(["%s"] * len(products_to_update))
+        vector_cur.execute(f"""
+        SELECT
+            p.product_id,
+            p.product_name,
+            p.description,
+            c.category_name
+        FROM products p
+        LEFT JOIN categories c ON c.category_id = p.category_id
+        WHERE p.ean IN ({placeholders})
+        """, tuple(products_to_update))
+
+        products = vector_cur.fetchall()
+        index_products(products)
 
         params["page"] += 1
 
     cur.close()
+    vector_cur.close()

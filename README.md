@@ -1,36 +1,21 @@
 # handlevakten
 
-Handlevakten er en webapplikasjon under utvikling i emnet DAT130 Webprogrammering og
-Databaser. Applikasjonen er bygget med Flask og MySQL på backend, og HTML, CSS og
-JavaScript på frontend. Målet er å la brukere søke, filtrere og sammenligne priser på
-dagligvarer ved hjelp av kassal.app API, samt opprette konto og lagre ønskelister.
+Handlevakten is a web application under development in the DAT130 Web Programming and
+Databases course. The application is built with Flask and MySQL on the backend, and HTML,
+CSS, and JavaScript on the frontend. The goal is to let users search, filter, and compare
+grocery prices using the kassal.app API, as well as create accounts and save wishlists.
 
-## Funksjonalitet
+## Step 1: Database setup
 
-- Viser produkter og priser fra Kassal API.
-- Synkroniserer produkter, butikker og priser til en lokal MySQL-database.
-- Lar brukere registrere seg og logge inn.
-- Har grunnlag for ønskelister og produktdetaljer.
+The project uses the `handlevaktenDB` database. The tables and relationships are created
+with the file `database/schema.sql`.
 
-## Databaseoppsett
-
-Prosjektet bruker databasen `handlevaktenDB`. Tabellen og relasjonene opprettes med filen
-`database/schema.sql`.
-
-Kjør denne kommandoen i terminalen for å opprette databasen og tabellene:
+Run this command in the terminal to create the database and tables:
 
 ```bash
 mysql -u root -p < database/schema.sql | cmd /c "mysql -u root -p < database\schema.sql"
 ```
-
-Hvis du vil fylle databasen med eksempeldata etterpå, kan du kjøre:
-
-```bash
-mysql -u root -p handlevaktenDB < database/example_data.sql
-```
-Selv om databasen skal fylles med produktdata fra Kassal API (neste steg), inneholder example_data.sql en eksempelbruker som gjør det mulig å teste login-funksjonalitetet. 
-
-Dette oppretter blant annet tabellene for:
+This creates, among other things, the tables for:
 
 - `users`
 - `products`
@@ -42,50 +27,70 @@ Dette oppretter blant annet tabellene for:
 - `allergens`
 - `product_allergens`
 
-## Synkronisering av produkter
-
-Når databasen er opprettet, kan du fylle den med produktdata fra Kassal API ved å kjøre
-Flask-kommandoen `sync-products` (OBS! Avhengighetene må installeres først).
-
+To populate the database with example data, run:
 ```bash
-uv run flask sync-products
+mysql -u root -p handlevaktenDB < database/example_data.sql
 ```
+Although the database will be filled with product data from the Kassal API in the next step, `example_data.sql` contains a sample user that makes it possible to test the login functionality.
 
-Kommandoen gjør følgende:
-
-1. Leser produkter side for side fra Kassal API.
-3. Lagrer eller oppdaterer produktinformasjon i `products`.
-4. Lagrer eller oppdaterer butikkdata i `stores`.
-5. Lagrer prisinformasjon i `prices`.
-
-## Installasjon av avhengigheter
-
-Prosjektet bruker `uv` som package manager. For å installere alle avhengigheter, kjør:
+The credentials for the sample user are:
+```
+Email: admin@example.com
+Password: admin123
+```
+### Database note
+In `app.py`, the database settings are hardcoded. If you use a different username,
+password, or database name locally, you will need to update those values there.
+## Step 2: Installing dependencies
+The project uses `uv` as the package manager. To install all dependencies, run:
 
 ```bash
 uv sync
 ```
 
-Dette vil:
-- Lese `pyproject.toml` for å finne alle avhengigheter
-- Bruke `uv.lock` for å sikre reproduserbare installasjoner
-- Opprette og aktivere et virtuelt miljø (om nødvendig)
+This will:
+- Read `pyproject.toml` to find all dependencies
+- Use `uv.lock` to ensure reproducible installations
+- Create and activate a virtual environment if necessary
 
-## Kjøring lokalt
+## Step 3: Product synchronization
 
-Før du kjører appen må du ha:
+Once the database has been created and the dependencies installed, the database is ready to be populated with product data from the Kassal API. You do this by running the Flask command `sync-products`. 
 
-- en aktiv MySQL-server
-- opprettet databasen med `database/schema.sql`
-- installert prosjektets avhengigheter med `uv sync`
+```bash
+uv run flask sync-products
+```
 
-Start deretter Flask-appen med:
+The command does the following:
+
+1. Leser produkter side for side fra Kassal API.
+2. Saves or updates product information in `products`.
+3. Saves or updates store information in `stores`.
+4. Saves price information in `prices`.
+
+## Step 4: Running the web application locally
+
+Before you run the app, you need:
+
+- an active MySQL server
+- the database created with `database/schema.sql`
+- the project dependencies installed with `uv sync`
+- database synchronized with `uv run flask sync-products`
+
+Then start the Flask app with:
 
 ```bash
 uv run python app.py
 ```
 
-## Kommentar om databasen
+## Functionalities
+### 1. Vector database for semantic search
+This webapplication uses a ChromaDB vector database for improved product discovery. Instead of relying only on exact keyword matching, product data is converted into embeddings using a sentence-transformer model and stored in a persistent ChromaDB collection. 
+Each product document is built from useful text fields such as the product name, description, and category, which gives the search system more context and makes it better at understanding what the user is actually looking for. 
 
-I `app.py` er databaseinnstillingene satt direkte i koden. Hvis du bruker et annet
-brukernavn, passord eller databasenavn lokalt, må disse verdiene oppdateres der.
+Relevant files: ```services/vector_search.py```
+
+Benefits of using a vector database in ```handlevakten``` are as follows:
+- support of semantic product search
+- search feature becomes more flexible
+- ```handlevakten``` has a better foundation for scaling product discovery

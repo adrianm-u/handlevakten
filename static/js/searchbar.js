@@ -64,21 +64,7 @@ async function searchProducts() {
         }
 
         products.forEach(product => {
-            const article = document.createElement("article");
-
-            const imageUrl = product.image_url || PRODUCT_PLACEHOLDER_IMAGE;
-
-            article.innerHTML = `
-                <a href="/product_page?id=${product.product_id}">
-                    <img class="product-image" src="${imageUrl}" alt="${product.product_name}">
-                    <h3>${product.product_name}</h3>
-                    <p>${product.price ? product.price + " kr" : "Ingen pris registrert"}</p>
-                </a>
-            `;
-
-            const img = article.querySelector("img");
-            usePlaceholderIfImageFails(img);
-
+            const article = createArticleElement(product)
             articleBox.appendChild(article);
         });
 

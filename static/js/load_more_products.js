@@ -4,8 +4,9 @@ const buttonEl = document.getElementById("load-more-products");
 buttonEl.addEventListener("click", requestNextBatch);
 
 async function requestNextBatch() {
+    const sort = document.getElementById("sort").value;
     if (categoryID) {
-        const response = await fetch(`/api/products?offset=${offset}&categoryID=${categoryID}`);
+        const response = await fetch(`/api/products?offset=${offset}&categoryID=${categoryID}&sort=${encodeURIComponent(sort)}`);
         const products = await response.json();
         appendProducts(products);
         offset += 20;
@@ -15,7 +16,7 @@ async function requestNextBatch() {
         url.searchParams.set("categoryID", categoryID)
         window.history.replaceState({}, "", url);
     } else {
-        const response = await fetch(`/api/products?offset=${offset}`);
+        const response = await fetch(`/api/products?offset=${offset}&sort=${encodeURIComponent(sort)}`);
         const products = await response.json();
         appendProducts(products);
         offset += 20;

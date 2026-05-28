@@ -29,9 +29,28 @@
     </section>
 
     <div class="content_container">
-        <figure class="banner">
-            <img src="static/images/black_friday_horizontal_background_01.jpg" alt="Main Page Banner">
-        </figure>
+        <section class="banner" aria-label="Kampanjebanner">
+            <div class="banner_track" data-banner-track>
+                {% for slide in banner_slides %}
+                {% set is_first_slide = loop.first %}
+                <article
+                    class="banner_slide{% if is_first_slide %} is-active{% endif %}"
+                    data-banner-slide
+                    aria-hidden="{{ 'false' if is_first_slide else 'true' }}">
+                    <img src="{{ slide.image }}" alt="{{ slide.alt }}">
+                    <div class="banner_overlay">
+                        <p class="banner_eyebrow">Handlevakten</p>
+                        <h2>{{ slide.title }}</h2>
+                        <p>{{ slide.text }}</p>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            <div class="banner_controls">
+                <button type="button" class="banner_button" data-banner-prev aria-label="Forrige banner">Forrige</button>
+                <button type="button" class="banner_button" data-banner-next aria-label="Neste banner">Neste</button>
+            </div>
+        </section>
         <section id="article-box"> <!-- Produkter som vises på forsiden -->
             {% for product in products %}
             <article>
@@ -63,4 +82,5 @@
 <script src="{{ url_for('static', filename='js/searchbar.js') }}"></script>
 <script src="{{ url_for('static', filename='js/load_more_products.js') }}"></script>
 <script src="{{ url_for('static', filename='js/filter_by_category.js')}}"></script>
+<script src="{{ url_for('static', filename='js/banner_slider.js') }}"></script>
 {% endblock %}

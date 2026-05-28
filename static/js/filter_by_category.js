@@ -12,17 +12,29 @@ function updateCategory() {
 }
 
 async function requestProducts() {
+    offset = 0;
+    const sort = document.getElementById("sort").value;
+    const params = new URLSearchParams({
+        offset: offset,
+        sort: sort,
+    });
+
     if (categoryID) {
-        offset = 0;
-        const response = await fetch(`/api/products?offset=${offset}&categoryID=${categoryID}`);
-        const products = await response.json();
-        appendNewProducts(products);
-        offset += 20;
-        // update the url so when reloading category_id is not lost
-        const url = new URL(window.location.href);
-        url.searchParams.set("categoryID", categoryID)
-        window.history.replaceState({}, "", url);
+        params.set("categoryID", categoryID);
     }
+
+    const response = await fetch(`/api/products?${params.toString()}`);
+    const products = await response.json();
+    appendNewProducts(products);
+    offset += 20;
+
+    const url = new URL(window.location.href);
+    if (categoryID) {
+        url.searchParams.set("categoryID", categoryID)
+    } else {
+        url.searchParams.delete("categoryID");
+    }
+    window.history.replaceState({}, "", url);
 }
 
 function appendNewProducts(products) {

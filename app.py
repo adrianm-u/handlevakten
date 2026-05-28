@@ -21,6 +21,30 @@ app.config["DATABASE_HOST"] = "localhost"
 app.secret_key = 'i_am_secret'
 app.debug = True  # only for development
 
+
+def get_banner_slides():
+    """Return banner content for the products page."""
+    return [
+        {
+            "image": url_for("static", filename="images/handlevakten_banner_tilbud.png"),
+            "title": "Ukens tilbud samlet på ett sted",
+            "text": "Sammenlign priser raskt og finn de beste kjøpene før du handler.",
+            "alt": "Banner med tilbud",
+        },
+        {
+            "image": url_for("static", filename="images/handlevakten_banner_planlegg.png"),
+            "title": "Se prisene før du drar i butikken",
+            "text": "Hold oversikten over varer og velg butikken som passer handlelisten din best.",
+            "alt": "Banner om planlegging av handleliste",
+        },
+        {
+            "image": url_for("static", filename="images/handlevakten_banner_folg_prisene.png"),
+            "title": "Oppdag favoritter til riktig pris",
+            "text": "Bruk søk og kategorier for å finne produkter og sammenligne dem på sekunder.",
+            "alt": "Banner om varesøking",
+        },
+    ]
+
 def get_db():
     if not hasattr(g, "_database"):
         print("create connection")
@@ -65,6 +89,34 @@ def parse_non_negative_int_arg(arg_name, default=None):
         return None, f"{arg_name} must be 0 or greater"
     return value, None
 
+def get_product_order_clause(sort):
+    """Return the SQL ORDER BY clause used by product list endpoints."""
+    order_clauses = {
+        "name_asc": "p.product_name ASC",
+        "name_desc": "p.product_name DESC",
+        "price_asc": "lowest_price ASC, p.product_name ASC",
+        "price_desc": "lowest_price DESC, p.product_name ASC",
+    }
+    return order_clauses.get(sort, order_clauses["name_asc"])
+
+def sort_products(products, sort):
+    """Sort assembled product cards by name or lowest available price."""
+    def lowest_price(product):
+        prices = [
+            store["price"]
+            for store in product["prices_at_store"]
+            if store["price"] is not None
+        ]
+        return min(prices) if prices else float("inf")
+
+    if sort == "name_desc":
+        return sorted(products, key=lambda product: product["product_name"].lower(), reverse=True)
+    if sort == "price_asc":
+        return sorted(products, key=lowest_price)
+    if sort == "price_desc":
+        return sorted(products, key=lowest_price, reverse=True)
+    return sorted(products, key=lambda product: product["product_name"].lower())
+
 @app.teardown_appcontext
 def teardown_db(error):
     """Closes the database at the end of the request."""
@@ -88,6 +140,7 @@ def products():
     db = get_db()
     cur = db.cursor()
     category_id, error = parse_non_negative_int_arg("categoryID", default=0)
+    sort = request.args.get("sort", "name_asc")
 
     if error:
         return json_error(error, 400)
@@ -96,12 +149,15 @@ def products():
         # Query the first 20 unique product ids from the database
         offset = 0
         limit = 20
+        order_clause = get_product_order_clause(sort)
         if category_id == 0:
             cur.execute(
-                """
-                SELECT product_id
-                FROM products
-                ORDER BY product_id ASC
+                f"""
+                SELECT p.product_id, MIN(pr.price) AS lowest_price
+                FROM products p
+                LEFT JOIN prices pr ON p.product_id = pr.product_id
+                GROUP BY p.product_id, p.product_name
+                ORDER BY {order_clause}
                 LIMIT %s OFFSET %s
                 """,
                 (limit, offset)
@@ -109,11 +165,13 @@ def products():
 
         else:
             cur.execute(
-            """
-            SELECT product_id
-            FROM products
-            WHERE category_id = %s
-            ORDER BY product_id ASC
+            f"""
+            SELECT p.product_id, MIN(pr.price) AS lowest_price
+            FROM products p
+            LEFT JOIN prices pr ON p.product_id = pr.product_id
+            WHERE p.category_id = %s
+            GROUP BY p.product_id, p.product_name
+            ORDER BY {order_clause}
             LIMIT %s OFFSET %s
             """,
             (category_id, limit, offset)
@@ -163,7 +221,13 @@ def products():
         """)
         categories = cur.fetchall()
 
-        return render_template("products.html", products=products_list, categories=categories, username=session.get("username", None))
+        return render_template(
+            "products.html",
+            products=products_list,
+            categories=categories,
+            banner_slides=get_banner_slides(),
+            username=session.get("username", None),
+        )
     except mysql.connector.Error as err:
         print(err)
         return render_template("error.html", msg="Error querying data")
@@ -185,6 +249,7 @@ def api_products():
     """
     offset, error = parse_non_negative_int_arg("offset", default=0)
     category_id, error = parse_non_negative_int_arg("categoryID", default=0)
+    sort = request.args.get("sort", "name_asc")
 
     if error:
         return json_error(error, 400)
@@ -194,13 +259,16 @@ def api_products():
 
     try:
         cur = get_db().cursor()
+        order_clause = get_product_order_clause(sort)
 
         if category_id == 0:
             cur.execute(
-                """
-                SELECT product_id
-                FROM products
-                ORDER BY product_id ASC
+                f"""
+                SELECT p.product_id, MIN(pr.price) AS lowest_price
+                FROM products p
+                LEFT JOIN prices pr ON p.product_id = pr.product_id
+                GROUP BY p.product_id, p.product_name
+                ORDER BY {order_clause}
                 LIMIT %s OFFSET %s
                 """,
                 (limit, offset)
@@ -208,11 +276,13 @@ def api_products():
 
         else:
             cur.execute(
-            """
-            SELECT product_id
-            FROM products
-            WHERE category_id = %s
-            ORDER BY product_id ASC
+            f"""
+            SELECT p.product_id, MIN(pr.price) AS lowest_price
+            FROM products p
+            LEFT JOIN prices pr ON p.product_id = pr.product_id
+            WHERE p.category_id = %s
+            GROUP BY p.product_id, p.product_name
+            ORDER BY {order_clause}
             LIMIT %s OFFSET %s
             """,
             (category_id, limit, offset)
@@ -334,7 +404,7 @@ def search_products():
             if product_id in products
         ]
 
-        return jsonify(ordered_products)
+        return jsonify(sort_products(ordered_products, sort))
 
 
     finally:
@@ -876,7 +946,7 @@ def create_wishlist():
     
     except mysql.connector.Error as err:
         print(err)
-        return render_template("Could not create wishlist", 500)
+        return render_error("Could not create wishlist", 500)
     
     finally:
         if cur is not None:

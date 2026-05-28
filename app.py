@@ -386,9 +386,10 @@ def product_page():
                     FROM products p
                     JOIN product_allergens pa ON p.product_id = pa.product_id
                     JOIN allergens a ON pa.allergen_id = a.allergen_id
-                    WHERE pa.product_id = %s
+                    WHERE p.product_id = %s
                     ORDER BY a.allergen_name
                     """, (product_id,))
+                    
         allergens = cur.fetchall()
         product["allergens"] = [allergen_name for (_, allergen_name) in allergens]
         

@@ -93,7 +93,8 @@ CREATE TABLE wishlist_items (
 
 CREATE TABLE allergens (
     allergen_id INT AUTO_INCREMENT PRIMARY KEY,
-    allergen_name VARCHAR(100) NOT NULL UNIQUE
+    allergen_code VARCHAR(50) NOT NULL UNIQUE,
+    allergen_name VARCHAR(100) NOT NULL 
 );
 
 CREATE TABLE product_allergens (

@@ -106,7 +106,65 @@ def sync_products_from_api(db, cur, vector_cur):
                 product['description']
             ))
 
+            # product_id used in product_allergens and prices (many-to-many tables)
+            cur.execute("SELECT product_id FROM products where ean = %s;", 
+            (product['ean'],))
+            product_id = cur.fetchone()[0]
+
+            # sync allergens table and product_allergens
+            allergens = product.get("allergens")
+            if allergens:
+                for allergen in allergens:
+                    allergen_code = allergen.get("code")
+                    allergen_name = allergen.get("display_name")
+
+                    if not allergen_code or not allergen_name:
+                        continue
+                    
+                    cur.execute(
+                    """
+                    INSERT INTO allergens (allergen_code, allergen_name)
+                    VALUES (%s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        allergen_name = VALUES(allergen_name)
+                    """, (
+                        allergen_code,
+                        allergen_name
+                    ))
+
+                    if allergen.get("contains") == "YES":
+                        # allergen_id is AUTO INCREMENT, so it needs to be retrieved first
+                        cur.execute(
+                        """
+                        SELECT allergen_id FROM allergens WHERE allergen_code = %s
+                        """, (allergen_code,))
+                        allergen_id = cur.fetchone()[0]
+
+                        # ignore for duplicate key
+                        cur.execute(
+                        """
+                        INSERT IGNORE INTO product_allergens (allergen_id, product_id) 
+                        VALUES (%s, %s)
+                        """, (
+                            allergen_id,
+                            product_id
+                        ))
+
             # sync stores table
+            # skip this part if there are no stores or no price
+            store = product.get("store")
+            if not store:
+                continue 
+
+            store_code = store.get("code")
+            store_name = store.get("name")
+            price = product.get("current_price")
+
+            if price is None:
+                continue
+            if not store_code or not store_name: 
+                continue
+
             cur.execute(
             """
             INSERT INTO stores (store_name, store_code, store_logo)
@@ -116,9 +174,9 @@ def sync_products_from_api(db, cur, vector_cur):
                 store_code = VALUES(store_code),
                 store_logo = VALUES(store_logo)
             """, (
-                product['store']['name'],
-                product['store']['code'],
-                product['store']['logo']
+                store_name,
+                store_code,
+                store.get("logo")
             ))
 
             # sync prices table
@@ -126,9 +184,6 @@ def sync_products_from_api(db, cur, vector_cur):
                 (product['store']['code'],)
             )
             store_id = cur.fetchone()[0]
-            cur.execute("SELECT product_id FROM products where ean = %s;", 
-                (product['ean'],))
-            product_id = cur.fetchone()[0]
 
             cur.execute("""
             INSERT INTO prices (product_id, store_id, price)

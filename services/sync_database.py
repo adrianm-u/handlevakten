@@ -19,6 +19,7 @@ def sync_products_from_api(db, cur, vector_cur):
     last_request_time = 0.0
 
     while api_url:
+        print(f"sync-products: requesting page {params['page']} from {api_url}")
         now = time.monotonic()
         elapsed = now - last_request_time
         if elapsed < min_interval:
@@ -26,7 +27,8 @@ def sync_products_from_api(db, cur, vector_cur):
         last_request_time = time.monotonic()
 
         # API call
-        response = requests.get(api_url, headers=headers, params=params, timeout=5)
+        response = requests.get(api_url, headers=headers, params=params, timeout=10)
+        print(f"sync-products: received response {response.status_code} for page {params['page']}")
 
         if response.status_code == 429: # too many requests
             retry_after = response.headers.get("Retry-After")
@@ -54,6 +56,14 @@ def sync_products_from_api(db, cur, vector_cur):
         for product in products:
             # ignore products without a valid ean(since it's used as identification for each product)
             if product["ean"] is None:
+                continue
+
+            # skip products that lack store or price information early
+            store = product.get("store")
+            price = product.get("current_price")
+            if not store or price is None:
+                continue
+            if not store.get("code") or not store.get("name"):
                 continue
 
             # A product has more then one categories with different depths
@@ -151,19 +161,8 @@ def sync_products_from_api(db, cur, vector_cur):
                         ))
 
             # sync stores table
-            # skip this part if there are no stores or no price
-            store = product.get("store")
-            if not store:
-                continue 
-
             store_code = store.get("code")
             store_name = store.get("name")
-            price = product.get("current_price")
-
-            if price is None:
-                continue
-            if not store_code or not store_name: 
-                continue
 
             cur.execute(
             """

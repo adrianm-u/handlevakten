@@ -48,8 +48,19 @@ def get_banner_slides():
 def get_db():
     if not hasattr(g, "_database"):
         print("create connection")
-        g._database = mysql.connector.connect(host=app.config["DATABASE_HOST"], user=app.config["DATABASE_USER"],
-                                       password=app.config["DATABASE_PASSWORD"], database=app.config["DATABASE_DB"])
+        try:
+            g._database = mysql.connector.connect(
+                host=app.config["DATABASE_HOST"],
+                user=app.config["DATABASE_USER"],
+                password=app.config["DATABASE_PASSWORD"],
+                database=app.config["DATABASE_DB"],
+                connection_timeout=10,
+                autocommit=True
+            )
+            print("connection successful")
+        except mysql.connector.Error as err:
+            print(f"Connection failed: {err}")
+            raise
     return g._database
 
 def render_error(message, status_code=500):

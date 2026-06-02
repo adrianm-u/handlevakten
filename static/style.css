@@ -30,9 +30,9 @@ main {
     display: flex;
     flex-direction: column;
     position: relative;
-    margin-left: 7%;
-    width: auto;
-    padding: 10px;
+    margin-left: 0;
+    width: 100%;
+    padding: 10px 10px 10px 120px;
     flex: 1;
 }
 
@@ -46,18 +46,19 @@ aside a {
 
 .content {
     display: flex;
-    width: 93%;
+    width: 100%;
     max-width: 100%;
     justify-content: center;
     align-items: center;
 }
 
 footer {
-    width: 93%;
+    width: 100%;
     position: relative;
-    margin-left: 7%;
+    margin-left: 0;
     margin-top: auto;
     margin-bottom: 5px;
+    padding-left: 110px;
     display: flex;
     justify-content: center;
     height: 50px;
@@ -83,8 +84,9 @@ header {
     justify-content: space-between;
     position: fixed;
     inset: 0px;
-    width: 7%;
-    border: 1px solid black;
+    width: 110px;
+    z-index: 1;
+    border: none;
     background-color: #02734A;
 }
 
@@ -139,8 +141,8 @@ nav ul li {
     flex-direction: column;
     align-items: center;
     list-style: none;
-    margin-top: 20px;
-    margin-bottom: 20px;
+    margin-top: 24px;
+    margin-bottom: 24px;
     gap: 8px;
 }
 
@@ -149,19 +151,25 @@ nav ul a {
     flex-direction: column;
     align-items: center;
     text-decoration: none;
+    width: 90px;
     padding: 5px;
+}
+
+nav ul a:hover {
+    background-color: #015a38;
+    border-radius: 12px;
 }
 
 
 nav ul img {
     width: auto;
-    height: 40px;
+    height: 34px;
 }
 
 nav ul span {
     color: #ffffff;
     font-size: 0.9rem;
-    font-weight: 200;
+    font-weight: 400;
     margin: 5px;
 }
 
@@ -357,6 +365,7 @@ nav ul span {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: flex-start;
     gap: 18px;
     width: 100%;
     margin-top: 20px;
@@ -368,14 +377,18 @@ nav ul span {
     min-width: 240px;
     max-width: 300px;
     background-color: white;
-    border: 1px solid whitesmoke;
-    border-radius: 22px;
-    padding: 18px;
+    border: 1px solid #e7ece8;
+    border-radius: 18px;
+    padding: 16px;
     margin: 0;
+    box-shadow: 0 10px 30px #0000000d;
+    transition: transform 0.01s ease, box-shadow 0.01s ease;
 }
 
 #article-box article:hover {
     border-color: #02734A;
+    box-shadow: 0 16px 34px #00000014;
+    transform: scale(1.02);
 }
 
 #article-box a {
@@ -388,9 +401,10 @@ nav ul span {
 }
 
 #article-box a h3 {
-    margin: 0;
+    margin-top: 12px;
+    margin-bottom: 12px;
     font-family: Raleway, sans-serif;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 700;
     line-height: 1.35;
     color: #1f2e35;
@@ -402,22 +416,22 @@ nav ul span {
 
 .product-image {
     width: 100%;
-    height: 220px;
+    height: 180px;
     object-fit: contain;
-    background-color: #f8faf8;
-    border-radius: 18px;
+    background-color: #f7fbf8;
+    border-radius: 14px;
     border: 1px solid #e7ece8;
-    padding: 16px;
+    padding: 12px;
 }
 
 .product-prices {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     margin-top: 10px;
-    padding: 10px;
-    background-color: #f5f8f4;
-    border-radius: 16px;
+    padding: 8px;
+    background-color: #eef7f2;
+    border-radius: 12px;
     align-items: center;
 }
 
@@ -1046,6 +1060,7 @@ nav ul span {
         font-size: 0.90rem;
         width: 100%;
         margin-left: 0;
+        padding-left: 0;
     }
 
     footer a {

@@ -102,16 +102,43 @@ def parse_non_negative_int_arg(arg_name, default=None):
 
 def get_product_order_clause(sort):
     """Return the SQL ORDER BY clause used by product list endpoints."""
+    letters_first = "CASE WHEN p.product_name REGEXP '^[A-Za-zÆØÅæøå]' THEN 0 ELSE 1 END"
     order_clauses = {
-        "name_asc": "p.product_name ASC",
-        "name_desc": "p.product_name DESC",
-        "price_asc": "lowest_price ASC, p.product_name ASC",
-        "price_desc": "lowest_price DESC, p.product_name ASC",
+        "name_asc": f"{letters_first}, p.product_name ASC",
+        "name_desc": f"{letters_first}, p.product_name DESC",
+        "price_asc": f"lowest_price ASC, {letters_first}, p.product_name ASC",
+        "price_desc": f"lowest_price DESC, {letters_first}, p.product_name ASC",
     }
     return order_clauses.get(sort, order_clauses["name_asc"])
 
 def sort_products(products, sort):
     """Sort assembled product cards by name or lowest available price."""
+    def product_name(product):
+        return product["product_name"].lower()
+
+    def starts_with_letter(product):
+        name = product_name(product)
+        return name and name[0].isalpha()
+
+    def sort_by_name(product_list, reverse=False):
+        letter_products = []
+        other_products = []
+
+        for product in product_list:
+            if starts_with_letter(product):
+                letter_products.append(product)
+            else:
+                other_products.append(product)
+
+        letter_products.sort(key=product_name, reverse=reverse)
+        other_products.sort(key=product_name, reverse=reverse)
+
+        return letter_products + other_products
+
+    def name_sort_key(product):
+        starts_with_number_or_symbol = not starts_with_letter(product)
+        return (starts_with_number_or_symbol, product_name(product))
+
     def lowest_price(product):
         prices = [
             store["price"]
@@ -120,13 +147,22 @@ def sort_products(products, sort):
         ]
         return min(prices) if prices else float("inf")
 
+    def price_asc_key(product):
+        return (lowest_price(product), name_sort_key(product))
+
+    def price_desc_key(product):
+        return (
+            -lowest_price(product),
+            name_sort_key(product)
+        )
+
     if sort == "name_desc":
-        return sorted(products, key=lambda product: product["product_name"].lower(), reverse=True)
+        return sort_by_name(products, reverse=True)
     if sort == "price_asc":
-        return sorted(products, key=lowest_price)
+        return sorted(products, key=price_asc_key)
     if sort == "price_desc":
-        return sorted(products, key=lowest_price, reverse=True)
-    return sorted(products, key=lambda product: product["product_name"].lower())
+        return sorted(products, key=price_desc_key)
+    return sort_by_name(products)
 
 @app.teardown_appcontext
 def teardown_db(error):

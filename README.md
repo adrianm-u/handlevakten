@@ -10,11 +10,24 @@ grocery prices using the kassal.app API, as well as create accounts and save wis
 The project uses the `handlevaktenDB` database. The tables and relationships are created
 with the file `database/schema.sql`.
 
-Run this command in the terminal to create the database and tables:
+Run the following command in the terminal to create the database and tables. To run the command one
+needs to have mysql installed. This can be done using a package manager like Homebrew, and
+running the command "brew install mysql".
 
+On Mac run:
 ```bash
-mysql -u root -p < database/schema.sql | cmd /c "mysql -u root -p < database\schema.sql"
+mysql -u root -p < database/schema.sql
 ```
+On Windows run:
+```bash
+ cmd /c "mysql -u root -p < database\schema.sql"
+```
+To confirm that the datavase was created successfully, run:
+```bash
+mysql -u root -p -e "SHOW DATABASES;"
+```
+handlevaktenDB should appear in the list.
+
 This creates, among other things, the tables for:
 
 - `users`
@@ -29,7 +42,7 @@ This creates, among other things, the tables for:
 
 To populate the database with example data, run:
 ```bash
-mysql -u root -p handlevaktenDB < database/example_data.sql
+mysql -u root -p handlevaktenDB < database/eksempel_data.sql
 ```
 Although the database will be filled with product data from the Kassal API in the next step, `example_data.sql` contains a sample user that makes it possible to test the login functionality.
 

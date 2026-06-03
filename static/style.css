@@ -677,6 +677,11 @@ nav ul span {
     text-decoration: underline;
 }
 
+.shoppinglist-table .store-image {
+    width: 34px;
+    height: 34px;
+}
+
 .shoppinglist-table tr:last-child {
     background-color: #E6F2ED;
     font-weight: 600;

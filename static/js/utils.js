@@ -2,9 +2,19 @@
 const PRODUCT_PLACEHOLDER_IMAGE = "/static/images/handlevakten_produkt_placeholder.png";
 
 function usePlaceholderIfImageFails(img) {
-    img.addEventListener("error", () => {
+    function showPlaceholder() {
+        if (img.src.endsWith(PRODUCT_PLACEHOLDER_IMAGE)) {
+            return;
+        }
+
         img.src = PRODUCT_PLACEHOLDER_IMAGE;
-    });
+    }
+
+    img.addEventListener("error", showPlaceholder);
+
+    if (img.complete && img.naturalWidth === 0) {
+        showPlaceholder();
+    }
 }
 
 // Apply to product images already loaded from HTML
@@ -19,9 +29,9 @@ function createArticleElement(product) {
 
     let img = document.createElement("img");
     img.classList.add("product-image");
-    img.src = product.image_url || PRODUCT_PLACEHOLDER_IMAGE;
     img.alt = product.product_name || "Produktbilde";
     usePlaceholderIfImageFails(img);
+    img.src = product.image_url || PRODUCT_PLACEHOLDER_IMAGE;
 
     let h3 = document.createElement("h3");
     h3.innerText = `${product.product_name}`;

@@ -61,6 +61,7 @@
                     <th>Produktnavn</th>
                     <th>Antall</th>
                     <th>Pris/stk.</th>
+                    <th>Butikk</th>
                     <th>Sum</th>
                     <th>Handling</th>
                 </tr>
@@ -83,6 +84,11 @@
                         </form>
                     </td>
                     <td>{{ item.lowest_price }} kr per stk.</td>
+                    <td>
+                        {% if item.cheapest_store_logo %}
+                        <img class="store-image" src="{{ item.cheapest_store_logo }}" alt="Billigste butikk">
+                        {% endif %}
+                    </td>
                     <td>{{ item.line_total }} kr</td>
                     <td>
                         <form method="POST" action="{{ url_for('remove_wishlist_item') }}">
@@ -95,7 +101,7 @@
                 {% endfor %}
 
                 <tr>
-                    <td colspan="4"><strong>For hele handlelisten:</strong></td>
+                    <td colspan="5"><strong>For hele handlelisten:</strong></td>
                     <td><strong>{{ total }} kr</strong></td>
                 </tr>
             </tbody>

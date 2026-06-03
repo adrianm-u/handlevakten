@@ -107,3 +107,21 @@ Benefits of using a vector database in ```handlevakten``` are as follows:
 - support of semantic product search
 - search feature becomes more flexible
 - ```handlevakten``` has a better foundation for scaling product discovery
+
+### 2. Use of external API
+```Handlevakten``` uses the Kassal.app API to fetch various products and product data. This allows the webapplication to scale better, as there is not a need for manually inserting the large quantities of data required for a webapplication like this.
+
+The API integration is implemented in the backend through a synchronization function that sends requests to the Kassal API, processes the returned data, and stores it in the MySQL database. During synchronization, the application adds new products and updates existing products, prices, stores, categories, and allergens. This keeps the database structured and up to date with external product information.
+
+Benefits provided:
+- helps create a larger and more detailed product database
+- makes the webapplication more scalable, since new data can be fetched from an external source
+- reduces the need to manually add products and change product information
+
+### 3. Wishlists
+```Handlevakten``` has a wishlist system that is only available for logged-in users. This system gives users the option of creating and naming their own wishlists, which they can populate with products from the webapplication. Wishlists can be created and deleted, and products can be added and removed. Users can also change the quantities of a product in the wishlist. The wishlists can be created and modified from the wishlists page. If a user adds a product to a wishlist before they have created a wishlist, one is automatically created for them and the product is added to it. Users only have access to their own wishlists.
+
+Benefits provided:
+- makes grocery planning easier
+- improves the practicality of the webapplication
+- gives overview of where the products they want are cheapest

@@ -811,12 +811,24 @@ def view_wishlist():
                 p.product_id,
                 p.product_name,
                 wi.quantity AS quantity,
-                MIN(pr.price) AS lowest_price
+                (
+                    SELECT pr.price
+                    FROM prices pr
+                    WHERE pr.product_id = p.product_id
+                    ORDER BY pr.price ASC
+                    LIMIT 1
+                ) AS lowest_price,
+                (
+                    SELECT s.store_logo
+                    FROM prices pr
+                    JOIN stores s ON pr.store_id = s.store_id
+                    WHERE pr.product_id = p.product_id
+                    ORDER BY pr.price ASC
+                    LIMIT 1
+                ) AS cheapest_store_logo
             FROM wishlist_items wi
             JOIN products p ON wi.product_id = p.product_id
-            LEFT JOIN prices pr ON p.product_id = pr.product_id
             WHERE wi.wishlist_id = %s
-            GROUP BY p.product_id, p.product_name, wi.quantity
             ORDER BY p.product_name
             """,
             (wishlist_id,)
@@ -837,6 +849,7 @@ def view_wishlist():
                 "product_name": row["product_name"],
                 "quantity": row["quantity"],
                 "lowest_price": price_value,
+                "cheapest_store_logo": row["cheapest_store_logo"],
                 "line_total": line_total
             })
 

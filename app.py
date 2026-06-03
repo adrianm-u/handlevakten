@@ -484,7 +484,7 @@ def product_page():
         }
         
         cur.execute("""
-                    SELECT s.store_name, pr.price 
+                    SELECT s.store_name, s.store_logo, pr.price 
                     FROM prices pr 
                     JOIN stores s 
                     ON pr.store_id = s.store_id 
@@ -492,9 +492,10 @@ def product_page():
                     ORDER BY pr.price ASC
                     """, (product_id,))
         prices = cur.fetchall()
-        for (store_name, price) in prices:
+        for (store_name, store_logo, price) in prices:
             product["prices_at_store"].append({
                 "store_name": store_name,
+                "store_logo": store_logo,
                 "price": price
             })
             

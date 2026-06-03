@@ -427,34 +427,35 @@ nav ul span {
 .product-prices {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     margin-top: 10px;
     padding: 8px;
     background-color: #eef7f2;
     border-radius: 12px;
     align-items: center;
+    justify-content: center;
 }
 
 .product-price {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
+    gap: 5px;
+    padding: 6px 8px;
     border-radius: 12px;
     background-color: white;
     border: 1px solid #c8ded5;
 }
 
 .store-image {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
     object-fit: contain;
     flex-shrink: 0;
 }
 
 .product-price span {
     font-family: Inter, Arial, sans-serif;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #0f1f24;
     white-space: nowrap;
@@ -794,6 +795,7 @@ nav ul span {
 
 .product_grid {
     display: flex;
+    flex-direction: column;
     flex-wrap: wrap;
     justify-content: flex-start;
     align-items: flex-start;
@@ -805,23 +807,54 @@ nav ul span {
     padding: 20px;
 }
 
+.product_intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+}
+
 .product_page .product-image {
-    flex: 0 0 320px;
+    flex: 0 0 300px;
     min-width: 240px;
     max-width: 360px;
     width: 100%;
+    height: 240px;
     background-color: #f6faf5;
     border: 1px solid #e7ece8;
     border-radius: 18px;
     padding: 16px;
 }
 
+.product_summary {
+    flex: 1 1 360px;
+    min-width: 280px;
+    background-color: white;
+    border: 1px solid #dfe6e1;
+    border-radius: 16px;
+    padding: 18px;
+}
+
+.product_summary .banner_eyebrow {
+    margin-bottom: 8px;
+    background-color: transparent;
+    border: none;
+    padding: 0;
+}
+
+.product_summary .product_description {
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
 .product_info {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    flex: 1 1 560px;
-    min-width: 300px;
+    width: 100%;
 }
 
 .product_info section {
@@ -929,13 +962,32 @@ nav ul span {
 
 .product_page li {
     display: flex;
+    align-items: center;
     gap: 10px;
     padding: 10px 12px;
-    border-bottom: 1px solid black;
+    border-bottom: 1px solid #c8ded5;
     font-size: 1rem;
 }
 
 .product_page li:last-child {
+    border-bottom: none;
+}
+
+.product_page .product_price_list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background-color: #eef7f2;
+    border: none;
+    border-radius: 12px;
+    padding: 8px;
+}
+
+.product_page .product_price_list .product-price {
+    gap: 5px;
+    padding: 6px 8px;
+    background-color: white;
+    border: 1px solid #c8ded5;
     border-bottom: none;
 }
 

@@ -4,18 +4,29 @@
 
 <main class="content product_page">
     <article class="product_grid">
-        <img class="product-image" src="{{ product.image_url or placeholder_image }}" alt="{{ product.product_name }}">
+        <section class="product_intro">
+            <img class="product-image" src="{{ product.image_url or placeholder_image }}" alt="{{ product.product_name }}">
+            <div class="product_summary">
+                <p class="banner_eyebrow">Produkt</p>
+                <h2>{{ product.product_name }}</h2>
+                {% if product.description %}
+                <p class="product_description">{{ product.description }}</p>
+                {% else %}
+                <p class="product_description">Ingen produktbeskrivelse tilgjengelig.</p>
+                {% endif %}
+            </div>
+        </section>
+
         <div class="product_info">
             <section>
-                <h2>{{ product.product_name }}</h2>
-                <p class="product_description">{{ product.description }}</p>
-            </section>
-
-            <section>
                 <h3 class="section_title">Priser i butikker:</h3>
-                <ul>
+                <ul class="product_price_list">
                     {% for price in product.prices_at_store %}
-                    <li>{{ price.store_name }}: {{ price.price }} kr</li>
+                    <li class="product-price">
+                        <img class="store-image" src="{{ price.store_logo }}" alt="{{ price.store_name }}">
+                        <span>{{ price.store_name }}</span>
+                        <span>{{ price.price }} kr</span>
+                    </li>
                     {% endfor %}
                 </ul>
             </section>

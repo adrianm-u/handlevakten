@@ -53,21 +53,6 @@ CREATE TABLE prices (
         ON DELETE CASCADE
 );
 
-CREATE TABLE price_history (
-    product_id INT NOT NULL,
-    store_id INT NOT NULL,
-    price DECIMAL(10 , 2 ) NOT NULL,
-    date DATE NOT NULL,
-    PRIMARY KEY (product_id , store_id , date),
-    CHECK (price >= 0),
-    FOREIGN KEY (product_id)
-        REFERENCES products (product_id)
-        ON DELETE CASCADE,
-    FOREIGN KEY (store_id)
-        REFERENCES stores (store_id)
-        ON DELETE CASCADE
-);
-
 CREATE TABLE wishlist (
     wishlist_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,

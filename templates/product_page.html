@@ -5,7 +5,8 @@
 <main class="content product_page">
     <article class="product_grid">
         <section class="product_intro">
-            <img class="product-image" src="{{ product.image_url or placeholder_image }}" alt="{{ product.product_name }}">
+            <img class="product-image" src="{{ product.image_url or placeholder_image }}"
+                alt="{{ product.product_name }}">
             <div class="product_summary">
                 <p class="banner_eyebrow">Produkt</p>
                 <h2>{{ product.product_name }}</h2>
@@ -41,20 +42,6 @@
                 </ul>
                 {% else %}
                 <p>Finner ingen registrerte allergener.</p>
-                {% endif %}
-            </section>
-
-            <section>
-                <h3 class="section_title">Prishistorikk:</h3>
-                {% if product.price_history %}
-                <ul>
-                    {% for price_history in product.price_history %}
-                    <li>{{ price_history.store_name }}: {{ price_history.price_history }} kr ({{ price_history.date }})
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p>Finner ingen prishistorikk.</p>
                 {% endif %}
             </section>
 

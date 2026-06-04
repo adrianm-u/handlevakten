@@ -18,6 +18,8 @@ def sync_products_from_api(db, cur, vector_cur):
     min_interval = 1.0
     last_request_time = 0.0
 
+    consecutive_empty = 0
+
     while api_url:
         print(f"sync-products: requesting page {params['page']} from {api_url}")
         now = time.monotonic()
@@ -197,23 +199,36 @@ def sync_products_from_api(db, cur, vector_cur):
 
         db.commit()
 
+        if not products_to_update:
+            print(f"Page {params['page']}: No valid products, skipping to next page")
+            consecutive_empty += 1
+            if consecutive_empty >= 5:
+                # This ensures that the function stops when data starts to become invalid
+                # f.ex. when data has no price values
+                print("Two consecutive empty pages, stopping sync.")
+                break
+            params["page"] += 1
+        else:
+            consecutive_empty = 0
+
         # Update vector database
-        placeholders = ", ".join(["%s"] * len(products_to_update))
-        vector_cur.execute(f"""
-        SELECT
-            p.product_id,
-            p.product_name,
-            p.description,
-            c.category_name
-        FROM products p
-        LEFT JOIN categories c ON c.category_id = p.category_id
-        WHERE p.ean IN ({placeholders})
-        """, tuple(products_to_update))
+        if products_to_update:
+            placeholders = ", ".join(["%s"] * len(products_to_update))
+            vector_cur.execute(f"""
+            SELECT
+                p.product_id,
+                p.product_name,
+                p.description,
+                c.category_name
+            FROM products p
+            LEFT JOIN categories c ON c.category_id = p.category_id
+            WHERE p.ean IN ({placeholders})
+            """, tuple(products_to_update))
 
-        products = vector_cur.fetchall()
-        index_products(products)
+            products = vector_cur.fetchall()
+            index_products(products)
 
-        params["page"] += 1
+            params["page"] += 1
 
     cur.close()
     vector_cur.close()

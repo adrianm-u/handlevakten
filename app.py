@@ -1,7 +1,7 @@
 from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from services.sync_database import sync_products_from_api
-from services.vector_search import search_product_ids
+from services.vector_search import hybrid_search_product_ids
 import mysql.connector
 import json
 import re
@@ -15,7 +15,7 @@ app = Flask(__name__)
 
 # Application config
 app.config["DATABASE_USER"] = "root"
-app.config["DATABASE_PASSWORD"] = "password"
+app.config["DATABASE_PASSWORD"] = "candyestefoartecute"
 app.config["DATABASE_DB"] = "handlevaktenDB"
 app.config["DATABASE_HOST"] = "localhost"
 app.secret_key = 'i_am_secret'
@@ -408,7 +408,7 @@ def search_products():
 
     try:
         # Find the most relevant product IDs using the vector database
-        product_ids = search_product_ids(query, limit=50)
+        product_ids = hybrid_search_product_ids(query, limit=100)
 
         if not product_ids:
             return jsonify([])

@@ -282,7 +282,7 @@ def products():
         )
     except mysql.connector.Error as err:
         print(err)
-        return render_template("error.html", msg="Error querying data")
+        return render_error("Error querying data", 500)
     finally:
         cur.close()
 
@@ -585,7 +585,7 @@ def login():
         
         except mysql.connector.Error as err:
             print(err)
-            return render_template("Error querying data", 500)
+            return render_error("Error querying data", 500)
         
         finally:
             if cur is not None:
@@ -723,7 +723,7 @@ def view_profile():
         )
     except mysql.connector.Error as err:
         print(err)
-        return render_template("error.html", msg="Error querying data")
+        return render_error("Error querying data", 500)
     finally:
         cur.close()
 

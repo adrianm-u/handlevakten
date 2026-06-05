@@ -13,6 +13,8 @@
     </section>
 
     <form id="register_form" class="auth-form" action="{{ url_for('register') }}" method="POST">
+        <p id="register_form_error" style="color: red;"></p>
+
         <label for="first_name">Fornavn:</label>
         <input type="text" id="first_name" name="first_name" value="{{ first_name|default('') }}" required>
 
@@ -21,7 +23,6 @@
 
         <label for="email">E-post: </label>
         <input type="text" id="email" name="email" value="{{ email|default('') }}" required>
-        <p id="email_error" style="color: red;"></p>
 
         <label for="password">Passord: </label>
         <input type="password" id="password" name="password" minlength="8" required>

@@ -53,7 +53,6 @@ This creates, among other things, the tables for:
 - `products`
 - `stores`
 - `prices`
-- `price_history`
 - `wishlist`
 - `wishlist_items`
 - `allergens`
@@ -137,7 +136,7 @@ uv run python app.py
 ## Functionalities
 ### 1. Hybrid search: Exact keyword match and vector database for semantic search
 This webapplication uses a ChromaDB vector database for improved product discovery. Instead of relying only on exact keyword matching, product data is converted into embeddings using a sentence-transformer model and stored in a persistent ChromaDB collection. 
-Each product document is built from useful text fields such as the product name, description, and category, which gives the search system more context and makes it better at understanding what the user is actually looking for. 
+Each product document is built from useful text fields such as the product name, description, and category, which gives the search system more context and makes it better at understanding what the user is actually looking for. The vector DB currently contains about 33,000+ product texts after sync.
 The webpage doesn't rely only on the semantic results,  instead it combines exact keyword matching and semantic search, returning best matches from both approaches combined. 
 
 Relevant files: ```services/vector_search.py```
@@ -186,27 +185,84 @@ Benefits provided:
 - **Instant Feedback:** Error messages appear before form submission
 - **User-Friendly Errors:** Clear, helpful error messages for all validation failures
 
-## API Endpoints
+## Routes and API Endpoints
 
-### Search
-- `GET /api/products?sort=name_asc&categoryID=1` - Browse products with filters
-- `GET /api/search-products?q=bananer&sort=price_asc` - Hybrid search (keyword + semantic)
+The application uses resource-based routes where possible. Product and wishlist URLs describe the resources being viewed or changed, while API routes are grouped under `/api`.
 
-### Authentication  
-- `POST /login` - Login with email/password
-- `POST /register` - Register new user
-- `GET /logout` - Logout (clears session)
+### Product pages
+
+- `GET /`  
+  Opens the product overview.
+
+- `GET /products`  
+  Opens the product overview using the explicit product collection route.
+
+- `GET /products/<product_id>`  
+  Opens one product detail page.
+
+### Product API
+
+- `GET /api/products?offset=0&sort=name_asc&categoryID=1`  
+  Returns products as JSON. Supports pagination, sorting, and optional category filtering.
+
+- `GET /api/products/search?q=bananer&sort=price_asc`  
+  Returns product search results as JSON. Uses hybrid search with keyword matching and semantic vector search.
+
+### Authentication and Account
+
+- `GET /login`  
+  Shows the login form.
+
+- `POST /login`  
+  Logs in a user with email and password.
+
+- `GET /register`  
+  Shows the registration form.
+
+- `POST /register`  
+  Registers a new user.
+
+- `GET /account`  
+  Shows the logged-in user's profile page.
+
+- `POST /logout`  
+  Logs out the current user and clears the session.
+
+- `GET /api/users/email-availability?email=user@example.com`  
+  Checks if an email address is available during registration. Used by JavaScript form validation.
 
 ### Wishlists
-- `POST /wishlist/create` - Create new wishlist
-- `POST /wishlist/add` - Add product to wishlist
-- `POST /wishlist/update_quantity` - Update product quantity
-- `POST /wishlist/remove_item` - Remove product from wishlist
+
+- `GET /wishlists`  
+  Shows the logged-in user's wishlists. If the user already has wishlists, the first one is selected by default. If not, the page shows an empty state and the form for creating a new wishlist.
+
+- `GET /wishlists/<wishlist_id>`  
+  Shows one selected wishlist.
+
+- `POST /wishlists`  
+  Creates a new wishlist for the logged-in user.
+
+- `POST /wishlists/items`  
+  Adds a product to a wishlist from the product page form. If no wishlist is selected, the application uses the user's first wishlist or creates a default wishlist.
+
+- `POST /wishlists/<wishlist_id>/items`  
+  Adds a product to a specific wishlist.
+
+- `POST /wishlists/<wishlist_id>/items/<product_id>`  
+  Updates the quantity of one product in a wishlist.
+
+- `POST /wishlists/<wishlist_id>/items/<product_id>/delete`  
+  Removes one product from a wishlist.
+
+- `POST /wishlists/<wishlist_id>/delete`  
+  Deletes one wishlist.
+
+HTML forms only support `GET` and `POST`, so update and delete operations use `POST` routes with clear resource-based paths instead of `PATCH` and `DELETE`.
 
 ## Performance & Notes
 
 **Sync time:** ~15 minutes for 33,000 products (one-time) \
-**Vector DB:** Rebuilds on model changes (currently multilingual-e5-large) \
+**Vector DB:** Rebuilds on model changes (currently paraphrase-multilingual-MiniLM-L12-v2) \
 **Database credentials:** Hardcoded in `app.py` (line 17-20) - update for your local setup \
 **Rate limiting:** Kassal API limited to 60 requests/minute (handled with 1s delays)
 

@@ -1,5 +1,8 @@
 const emailInput = document.getElementById('email');
-const emailError = document.getElementById('email_error');
+const firstNameInput = document.getElementById('first_name');
+const lastNameInput = document.getElementById('last_name');
+const passwordInput = document.getElementById('password');
+const registerFormError = document.getElementById('register_form_error');
 const submitButton = document.getElementById('submit_button');
 const registerForm = document.getElementById('register_form');
 
@@ -11,16 +14,16 @@ function isValidEmail(email) {
     return pattern.test(email);
 }
 
-function showEmailError(message) {
-    emailError.textContent = message;
-    emailError.style.display = 'block';
+function showRegisterFormError(message) {
+    registerFormError.textContent = message;
+    registerFormError.style.display = 'block';
     submitButton.disabled = true;
     emailIsUnique = false;
 }
 
-function clearEmailError() {
-    emailError.textContent = '';
-    emailError.style.display = 'none';
+function clearRegisterFormError() {
+    registerFormError.textContent = '';
+    registerFormError.style.display = 'none';
     submitButton.disabled = false;
     emailIsUnique = true;
 }
@@ -36,12 +39,12 @@ async function checkEmailAvailability(email) {
         const data = await response.json();
 
         if (data.available) {
-            clearEmailError();
+            clearRegisterFormError();
         } else {
-            showEmailError(data.message || 'Epost-adressen er allerede i bruk.');
+            showRegisterFormError(data.message || 'Epost-adressen er allerede i bruk.');
         }
     } catch (error) {
-        showEmailError('Kunne ikke sjekke epost.');
+        showRegisterFormError('Kunne ikke sjekke epost.');
     }
 }
 
@@ -51,12 +54,12 @@ function validateEmailField() {
     clearTimeout(debounceTimer);
 
     if (email === '') {
-        showEmailError('Epost-feltet må fylles ut.');
+        showRegisterFormError('Epost-feltet må fylles ut.');
         return;
     }
 
     if (!isValidEmail(email)) {
-        showEmailError('Vennligst skriv inn en gyldig epost-adresse.');
+        showRegisterFormError('Vennligst skriv inn en gyldig epost-adresse.');
         return;
     }
 
@@ -69,21 +72,30 @@ emailInput.addEventListener('input', validateEmailField);
 
 registerForm.addEventListener('submit', function (event) {
     const email = emailInput.value.trim();
+    const firstName = firstNameInput.value.trim();
+    const lastName = lastNameInput.value.trim();
+    const password = passwordInput.value.trim();
 
-    if (email === '') {
-        showEmailError('Epost-feltet må fylles ut.');
+    if (email === '' || firstName === '' || lastName === '' || password === '') {
+        showRegisterFormError('Alle felt må fylles ut!');
         event.preventDefault();
         return;
     }
 
     if (!isValidEmail(email)) {
-        showEmailError('Vennligst skriv inn en gyldig epost-adresse.');
+        showRegisterFormError('Vennligst skriv inn en gyldig epost-adresse.');
+        event.preventDefault();
+        return;
+    }
+
+    if (password.length < 8) {
+        showRegisterFormError('Passordet må ha minst 8 tegn!')
         event.preventDefault();
         return;
     }
 
     if (!emailIsUnique) {
-        showEmailError('Epost-adressen er allerede i bruk.');
+        showRegisterFormError('Epost-adressen er allerede i bruk.');
         event.preventDefault();
         return;
     }

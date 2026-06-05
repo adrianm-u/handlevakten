@@ -141,6 +141,8 @@ The webpage doesn't rely only on the semantic results,  instead it combines exac
 
 Relevant files: ```services/vector_search.py```
 
+Search and sorting are split between JavaScript and the backend. Product matching is performed by the backend because semantic search depends on the Chroma vector database and product data stored in MySQL. JavaScript controls the search UI, debounces input, stores the selected sort mode in localStorage, sends AJAX requests, and uses the returned product list as the source of truth for rendering the visible products.
+
 Benefits of using a hybrid search approach in ```handlevakten``` are as follows:
 - exact matches rank first, as these have a 100% precision
 - support of semantic product search
@@ -265,4 +267,3 @@ HTML forms only support `GET` and `POST`, so update and delete operations use `P
 **Vector DB:** Rebuilds on model changes (currently paraphrase-multilingual-MiniLM-L12-v2) \
 **Database credentials:** Hardcoded in `app.py` (line 17-20) - update for your local setup \
 **Rate limiting:** Kassal API limited to 60 requests/minute (handled with 1s delays)
-

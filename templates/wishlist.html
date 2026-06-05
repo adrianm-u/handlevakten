@@ -6,8 +6,7 @@
     <h2 id="current-shoppinglist">{{ wishlist_name }}</h2>
 
     {% if wishlist_id %}
-    <form method="POST" action="{{ url_for('delete_wishlist') }}" class="delete-wishlist-form">
-        <input type="hidden" name="wishlist_id" value="{{ wishlist_id }}">
+    <form method="POST" action="{{ url_for('delete_wishlist', wishlist_id=wishlist_id) }}" class="delete-wishlist-form">
         <button type="submit" class="delete-wishlist-button">Slett denne ønskelisten</button>
     </form>
     {% endif %}
@@ -71,14 +70,12 @@
                 {% for item in items %}
                 <tr>
                     <td>
-                        <a href="{{ url_for('product_page', id=item.product_id) }}">
+                        <a href="{{ url_for('product_page', product_id=item.product_id) }}">
                             {{ item.product_name }}
                         </a>
                     </td>
                     <td>
-                        <form method="POST" action="{{ url_for('update_wishlist_quantity') }}" class="update-quantity-form">
-                            <input type="hidden" name="wishlist_id" value="{{ wishlist_id }}">
-                            <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                        <form method="POST" action="{{ url_for('update_wishlist_quantity', wishlist_id=wishlist_id, product_id=item.product_id) }}" class="update-quantity-form">
                             <input type="number" name="quantity" value="{{ item.quantity }}" min="1" class="quantity-input">
                             <button type="submit" class="update-quantity-button">Oppdater</button>
                         </form>
@@ -91,9 +88,7 @@
                     </td>
                     <td>{{ item.line_total }} kr</td>
                     <td>
-                        <form method="POST" action="{{ url_for('remove_wishlist_item') }}">
-                            <input type="hidden" name="wishlist_id" value="{{ wishlist_id }}">
-                            <input type="hidden" name="product_id" value="{{ item.product_id }}">
+                        <form method="POST" action="{{ url_for('remove_wishlist_item', wishlist_id=wishlist_id, product_id=item.product_id) }}">
                             <button type="submit" class="remove-item-button">Fjern</button>
                         </form>
                     </td>

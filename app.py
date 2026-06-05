@@ -15,7 +15,7 @@ app = Flask(__name__)
 
 # Application config
 app.config["DATABASE_USER"] = "root"
-app.config["DATABASE_PASSWORD"] = "candyestefoartecute"
+app.config["DATABASE_PASSWORD"] = "password"
 app.config["DATABASE_DB"] = "handlevaktenDB"
 app.config["DATABASE_HOST"] = "localhost"
 app.secret_key = 'i_am_secret'
@@ -183,6 +183,11 @@ def cli_sync():
 
 
 @app.route('/')
+def home():
+    return redirect(url_for("products"))
+
+
+@app.route('/products')
 def products():
     db = get_db()
     cur = db.cursor()
@@ -391,7 +396,7 @@ def api_products():
         if cur is not None:
             cur.close()
             
-@app.route("/api/search-products")
+@app.route("/api/products/search")
 def search_products():
     """
     Search products by meaning.
@@ -457,13 +462,8 @@ def search_products():
     finally:
         cur.close()
 
-@app.route('/product_page')
-def product_page():
-    product_id, error = parse_non_negative_int_arg("id")
-    
-    if error:
-        return render_error(error, 400)
-    
+@app.route("/products/<int:product_id>")
+def product_page(product_id):
     db = get_db()
     cur = db.cursor()
     
@@ -480,7 +480,6 @@ def product_page():
             "description": product[2],
             "prices_at_store": [],
             "allergens": [],
-            "price_history": []
         }
         
         cur.execute("""
@@ -511,20 +510,6 @@ def product_page():
         allergens = cur.fetchall()
         product["allergens"] = [allergen_name for (_, allergen_name) in allergens]
         
-        cur.execute("""
-                    SELECT s.store_name, ph.price, ph.date
-                    FROM price_history ph
-                    JOIN stores s ON ph.store_id = s.store_id
-                    WHERE ph.product_id = %s
-                    ORDER BY ph.date DESC
-                    """, (product_id,))
-        for store_name, price_history, date in cur.fetchall():
-            product["price_history"].append({
-                "store_name": store_name,
-                "price_history": price_history,
-                "date": date
-            })
-            
         wishlists = []
         
         if "user_id" in session:
@@ -608,7 +593,7 @@ def login():
         
     return render_template("login.html"), 200
 
-@app.route('/check_email')
+@app.route('/api/users/email-availability')
 def check_email():
     email = request.args.get('email', '').strip()
     cur = None
@@ -709,7 +694,7 @@ def register():
                     ), 200
                     
 
-@app.route("/profile", methods=["GET"])
+@app.route("/account", methods=["GET"])
 def view_profile():
     if "user_id" not in session:
         return redirect("/login")
@@ -742,21 +727,15 @@ def view_profile():
     finally:
         cur.close()
 
-@app.route("/wishlist")
-def view_wishlist():
+@app.route("/wishlists")
+@app.route("/wishlists/<int:wishlist_id>")
+def view_wishlist(wishlist_id=None):
     if "user_id" not in session:
         flash("Vennligst logg inn for å se ønskelister.")
         return redirect(url_for("login"))
 
     user_id = session["user_id"]
-    raw_wishlist_id = request.args.get("wishlist_id")
-    selected_wishlist_id = None
-
-    if raw_wishlist_id:
-        try:
-            selected_wishlist_id = int(raw_wishlist_id)
-        except ValueError:
-            return render_error("Invalid wishlist ID", 400)
+    selected_wishlist_id = wishlist_id
 
     cur = None
 
@@ -838,7 +817,6 @@ def view_wishlist():
         total = 0
 
         for row in cur.fetchall():
-            # FIX: this was written as price.value in your code
             price_value = float(row["lowest_price"]) if row["lowest_price"] is not None else 0
 
             line_total = row["quantity"] * price_value
@@ -870,16 +848,11 @@ def view_wishlist():
         if cur is not None:
             cur.close()
 
-@app.route("/wishlist/remove_item", methods=["POST"])
-def remove_wishlist_item():
+@app.route("/wishlists/<int:wishlist_id>/items/<int:product_id>/delete", methods=["POST"])
+def remove_wishlist_item(wishlist_id, product_id):
+    # HTML forms only support GET and POST, so this POST route represents DELETE.
     if "user_id" not in session:
         return redirect(url_for("login"))
-
-    wishlist_id = request.form.get("wishlist_id", type=int)
-    product_id = request.form.get("product_id", type=int)
-    if not wishlist_id or not product_id:
-        flash("Ugyldig forespørsel.")
-        return redirect(url_for("view_wishlist"))
 
     cur = None
     try:
@@ -911,13 +884,12 @@ def remove_wishlist_item():
             cur.close()
 
 
-@app.route("/wishlist/update_quantity", methods=["POST"]) 
-def update_wishlist_quantity():
+@app.route("/wishlists/<int:wishlist_id>/items/<int:product_id>", methods=["POST"]) 
+def update_wishlist_quantity(wishlist_id, product_id):
+    # HTML forms only support GET and POST, so this POST route represents PATCH.
     if "user_id" not in session:
         return redirect(url_for("login"))
 
-    wishlist_id = request.form.get("wishlist_id", type=int)
-    product_id = request.form.get("product_id", type=int)
     quantity = request.form.get("quantity", type=int)
 
     if not wishlist_id or not product_id or not quantity or quantity < 1:
@@ -957,7 +929,7 @@ def update_wishlist_quantity():
         if cur is not None:
             cur.close()
 
-@app.route("/wishlist/create", methods=["POST"])
+@app.route("/wishlists", methods=["POST"])
 def create_wishlist():
     if "user_id" not in session:
         return redirect(url_for("login"))
@@ -1013,15 +985,11 @@ def create_wishlist():
         if cur is not None:
             cur.close()
 
-@app.route("/wishlist/delete", methods=["POST"])
-def delete_wishlist():
+@app.route("/wishlists/<int:wishlist_id>/delete", methods=["POST"])
+def delete_wishlist(wishlist_id):
+    # HTML forms only support GET and POST, so this POST route represents DELETE.
     if "user_id" not in session:
         return redirect(url_for("login"))
-
-    wishlist_id = request.form.get("wishlist_id", type=int)
-    if not wishlist_id:
-        flash("Ugyldig ønskeliste.")
-        return redirect(url_for("view_wishlist"))
 
     cur = None
     try:
@@ -1056,13 +1024,15 @@ def delete_wishlist():
         if cur is not None:
             cur.close()
 
-@app.route("/wishlist/add", methods=["POST"])
-def add_to_wishlist():
+@app.route("/wishlists/items", methods=["POST"])
+@app.route("/wishlists/<int:wishlist_id>/items", methods=["POST"])
+def add_to_wishlist(wishlist_id=None):
     if "user_id" not in session:
         return redirect(url_for("login"))
 
     product_id = request.form.get("product_id", type=int)
-    wishlist_id = request.form.get("wishlist_id", type=int)
+    if wishlist_id is None:
+        wishlist_id = request.form.get("wishlist_id", type=int)
 
     if not product_id:
         return render_error("Missing product_id", 400)
@@ -1153,7 +1123,7 @@ def add_to_wishlist():
         if cur is not None:
             cur.close()
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     if "username" in session:
         session.pop("username")

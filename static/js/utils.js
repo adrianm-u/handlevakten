@@ -25,7 +25,7 @@ function createArticleElement(product) {
     let article = document.createElement("article");
 
     let a = document.createElement("a");
-    a.href = `/product_page?id=${product.product_id}`;
+    a.href = `/products/${product.product_id}`;
 
     let img = document.createElement("img");
     img.classList.add("product-image");

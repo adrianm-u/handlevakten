@@ -113,7 +113,7 @@ async function searchProducts() {
 
     try {
         const response = await fetch(
-            `/api/search-products?q=${encodeURIComponent(query)}&sort=${encodeURIComponent(sort)}`
+            `/api/products/search?q=${encodeURIComponent(query)}&sort=${encodeURIComponent(sort)}`
         );
 
         const products = await response.json();

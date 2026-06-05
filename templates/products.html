@@ -54,7 +54,7 @@
         <section id="article-box"> <!-- Produkter som vises på forsiden -->
             {% for product in products %}
             <article>
-                <a href="{{ url_for('product_page') }}?id={{ product.product_id }}">
+                <a href="{{ url_for('product_page', product_id=product.product_id) }}">
                     <img class="product-image" src="{{ product.image_url or placeholder_image }}"
                         alt="{{ product.product_name }}">
                     <h3>

@@ -160,6 +160,9 @@ nav ul a:hover {
     border-radius: 12px;
 }
 
+nav ul form {
+    margin: 0;
+}
 
 nav ul img {
     width: auto;
@@ -174,12 +177,17 @@ nav ul span {
 }
 
 .logout-link {
+    display: flex;
+    align-items: center;
+    background: none;
     color: white;
     text-decoration: none;
     border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 999px;
     padding: 4px 8px;
     font-size: 0.8rem;
+    cursor: pointer;
+    font-family: Raleway, sans-serif;
 }
 
 .logout-link:hover {

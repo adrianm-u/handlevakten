@@ -16,7 +16,7 @@
         <ul>
             {% for wishlist in wishlists %}
             <li>
-                <a href="{{ url_for('view_wishlist') }}?wishlist_id={{ wishlist[0] }}">{{ wishlist[1] }}</a>
+                <a href="{{ url_for('view_wishlist', wishlist_id=wishlist[0]) }}">{{ wishlist[1] }}</a>
             </li>
             {% endfor %}
         </ul>

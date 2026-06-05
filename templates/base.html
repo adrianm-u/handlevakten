@@ -5,14 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Handlevakten | Forside</title>
-    <link rel="stylesheet" href="static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
     <header>
         <div id="logo">
             <a href={{ url_for('products') }}>
-                <img src="static/images/logo.png" alt="">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="">
                 <span>Handlevakten</span>
             </a> <!-- Nettsidens logo -->
         </div>
@@ -20,20 +20,19 @@
             <ul>
                 <li>
                     <a href={{ url_for('products') }}>
-                        <img src="static/images/home.png" alt="">
+                        <img src="{{ url_for('static', filename='images/home.png') }}" alt="">
                         <span>Forside</span>
                     </a>
                 </li>
                 <li>
-
                     <a href="{{ url_for('view_wishlist') }}">
-                        <img src="static/images/heart.png" alt="">
+                        <img src="{{ url_for('static', filename='images/heart.png') }}" alt="">
                         <span>Ønskeliste</span>
                     </a>
                 </li>
                 <li>
                     <a href={{ url_for('view_profile') }}>
-                        <img src="static/images/user.png" alt="">
+                        <img src="{{ url_for('static', filename='images/user.png') }}" alt="">
                         <span>
                             {% if "username" in session %}
                             Hei {{ session["username"] }}!
@@ -43,10 +42,12 @@
                         </span>
                     </a>
                     {% if "username" in session %}
-                    <a class="logout-link" href={{ url_for('logout') }}>
-                        <img src="static/images/logout.png" alt="Logout" style="height:20px;margin-right:6px;vertical-align:middle;">
+                    <form method="POST" action="{{ url_for('logout') }}">
+                    <button class="logout-link" type="submit">
+                        <img src="{{ url_for('static', filename='images/logout.png') }}" alt="Logout" style="height:20px;margin-right:6px;vertical-align:middle;">
                         <span>Logout</span>
-                    </a>
+                    </button>
+                    </form>
                     {% endif %}
                 </li>
             </ul>

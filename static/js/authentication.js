@@ -27,7 +27,7 @@ function clearEmailError() {
 
 async function checkEmailAvailability(email) {
     try {
-        const response = await fetch(`/check_email?email=${encodeURIComponent(email)}`);
+        const response = await fetch(`/api/users/email-availability?email=${encodeURIComponent(email)}`);
 
         if (!response.ok) {
             throw new Error('Server error');

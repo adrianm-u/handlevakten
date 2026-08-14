@@ -1,10 +1,10 @@
-from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for, jsonify
+from flask import Flask, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from services.sync_database import sync_products_from_api
 from services.vector_search import hybrid_search_product_ids
 import mysql.connector
-import json
 import re
+import os
 
 def is_valid_email(email):
     """Validate email format using regex."""
@@ -13,13 +13,16 @@ def is_valid_email(email):
 
 app = Flask(__name__)
 
-# Application config
-app.config["DATABASE_USER"] = "root"
-app.config["DATABASE_PASSWORD"] = "password"
-app.config["DATABASE_DB"] = "handlevaktenDB"
-app.config["DATABASE_HOST"] = "localhost"
-app.secret_key = 'i_am_secret'
-app.debug = True  # only for development
+# Application config - read from environment for production readiness
+# Set environment variables: DATABASE_USER, DATABASE_PASSWORD, DATABASE_DB, DATABASE_HOST
+app.config["DATABASE_USER"] = os.environ.get("DATABASE_USER", "root")
+app.config["DATABASE_PASSWORD"] = os.environ.get("DATABASE_PASSWORD", "password")
+app.config["DATABASE_DB"] = os.environ.get("DATABASE_DB", "handlevaktenDB")
+app.config["DATABASE_HOST"] = os.environ.get("DATABASE_HOST", "localhost")
+# Secret key should be set in environment in production
+app.secret_key = os.environ.get("SECRET_KEY", "change_this_in_dev")
+# Debug controlled via environment variable; default False for safety
+app.debug = os.environ.get("FLASK_DEBUG", "False").lower() in ("1", "true", "yes")
 
 
 def get_banner_slides():

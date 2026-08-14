@@ -1,6 +1,7 @@
 import requests
 import time
 from services.vector_search import index_products
+import os
 
 def sync_products_from_api(db, cur, vector_cur):
     """Fetches paginated product data from the Kassal API and stores it in the local database,
@@ -9,7 +10,9 @@ def sync_products_from_api(db, cur, vector_cur):
     api_url = f"https://kassal.app/api/v1/products?size=100"
     params = {"size": 100, "page": 1}
     # Bearer token authentication
-    token = "bM1N0OzcN6s6ffUxw7L057n8ZmmnXCTpX5xd6CP3"
+    token = os.environ.get("KASSAL_API_TOKEN")
+    if not token:
+        RuntimeError("KASSAL_API_TOKEN must be set")
     headers = { # optional parameter to request.get()
         "Authorization": f"Bearer {token}",
     }

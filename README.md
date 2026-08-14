@@ -70,8 +70,20 @@ Email: admin@example.com
 Password: admin123
 ```
 #### Database note
-In `app.py`, the database settings are hardcoded. If you use a different username,
-password, or database name locally, you will need to update those values there.
+Application now reads database credentials from environment variables (DATABASE_USER, DATABASE_PASSWORD, DATABASE_DB, DATABASE_HOST) and SECRET_KEY. For production, do NOT use the root account.
+
+Create a dedicated database user with minimal privileges and use that for the application. Example (run as a privileged MySQL user):
+
+```sql
+CREATE DATABASE IF NOT EXISTS handlevaktenDB;
+CREATE USER 'handlevakten'@'%' IDENTIFIED BY 'strong_password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON handlevaktenDB.* TO 'handlevakten'@'%';
+FLUSH PRIVILEGES;
+```
+
+Only use a privileged account to run `database/schema.sql` when initially creating the schema. After schema creation, the application should run with the dedicated (non-root) user. Locally you can set the environment variables or rely on the development defaults in `app.py`.
+
+When deploying, set the environment variables in your hosting platform (e.g., via secrets, environment config, or a .env mechanism) and avoid committing credentials to source control.
 ### Step 2: Installing dependencies
 The project uses `uv` as the package manager. To install all dependencies, run:
 

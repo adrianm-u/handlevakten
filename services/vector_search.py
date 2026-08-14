@@ -1,3 +1,4 @@
+import os
 """
 Vector search helpers for product semantic search.
 
@@ -14,7 +15,8 @@ import chromadb;
 from sentence_transformers import SentenceTransformer
 
 # Initialize database
-client = chromadb.PersistentClient(path="vector_store")
+VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
+client = chromadb.PersistentClient(path=VECTOR_STORE_PATH)
 collection = client.get_or_create_collection(name="products")
 model = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 

@@ -1,10 +1,10 @@
-from flask import Flask, render_template, g, request, session, flash, redirect, url_for, jsonify
+from flask import Flask, Response, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from services.sync_database import sync_products_from_api
 from services.vector_search import hybrid_search_product_ids
 import mysql.connector
+import json
 import re
-import os
 
 def is_valid_email(email):
     """Validate email format using regex."""
@@ -14,19 +14,12 @@ def is_valid_email(email):
 app = Flask(__name__)
 
 # Application config
-app.config["DATABASE_USER"] = os.environ.get("MYSQLUSER", "root")
-app.config["DATABASE_PASSWORD"] = os.environ.get("MYSQLPASSWORD", "password")
-app.config["DATABASE_DB"] = os.environ.get("MYSQLDATABASE", "handlevaktenDB")
-app.config["DATABASE_HOST"] = os.environ.get("MYSQLHOST", "localhost")
-app.config["DATABASE_PORT"] = int(os.environ.get("MYSQLPORT", "3306"))
-
-secret_key = os.environ.get("SECRET_KEY")
-if not secret_key and os.environ.get("FLASK_ENV") == "production":
-    raise RuntimeError("SECRET_KEY must be set in production")
-
-app.secret_key = secret_key or "dev-secret-only"
-
-app.debug = os.environ.get("FLASK_DEBUG") == "1"
+app.config["DATABASE_USER"] = "root"
+app.config["DATABASE_PASSWORD"] = "password"
+app.config["DATABASE_DB"] = "handlevaktenDB"
+app.config["DATABASE_HOST"] = "localhost"
+app.secret_key = 'i_am_secret'
+app.debug = True  # only for development
 
 
 def get_banner_slides():
@@ -55,12 +48,19 @@ def get_banner_slides():
 def get_db():
     if not hasattr(g, "_database"):
         print("create connection")
-        g._database = mysql.connector.connect(
-            host=app.config["DATABASE_HOST"],
-            port=app.config["DATABASE_PORT"],
-            user=app.config["DATABASE_USER"],
-            password=app.config["DATABASE_PASSWORD"],
-            database=app.config["DATABASE_DB"])
+        try:
+            g._database = mysql.connector.connect(
+                host=app.config["DATABASE_HOST"],
+                user=app.config["DATABASE_USER"],
+                password=app.config["DATABASE_PASSWORD"],
+                database=app.config["DATABASE_DB"],
+                connection_timeout=10,
+                autocommit=True
+            )
+            print("connection successful")
+        except mysql.connector.Error as err:
+            print(f"Connection failed: {err}")
+            raise
     return g._database
 
 def render_error(message, status_code=500):
@@ -299,14 +299,12 @@ def api_products():
     Response:
         A JSON array of product objects.
     """
-    offset, offset_error = parse_non_negative_int_arg("offset", default=0)
-    category_id, category_error = parse_non_negative_int_arg("categoryID", default=0)
+    offset, error = parse_non_negative_int_arg("offset", default=0)
+    category_id, error = parse_non_negative_int_arg("categoryID", default=0)
+    sort = request.args.get("sort", "name_asc")
 
-    if offset_error:
-        return json_error(offset_error, 400)
-    if category_error:
-        return json_error(category_error, 400)
-
+    if error:
+        return json_error(error, 400)
 
     limit = 20
     cur = None
@@ -586,6 +584,7 @@ def login():
             return redirect(url_for("products"))
         
         except mysql.connector.Error as err:
+            print(err)
             return render_error("Error querying data", 500)
         
         finally:

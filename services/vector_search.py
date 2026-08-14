@@ -14,11 +14,22 @@ The module uses:
 import chromadb;
 from sentence_transformers import SentenceTransformer
 
+_model = None
+
+def get_model():
+    global _model
+    if _model is None:
+        from sentence_transformers import SentenceTransformer
+        _model = SentenceTransformer(
+            "sentence-transformers/all-MiniLM-L6-v2"
+        )
+    return _model
+
 # Initialize database
 VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
 client = chromadb.PersistentClient(path=VECTOR_STORE_PATH)
 collection = client.get_or_create_collection(name="products")
-model = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+model = get_model()
 
 def make_document(product_name, description, category_name=""):
     """

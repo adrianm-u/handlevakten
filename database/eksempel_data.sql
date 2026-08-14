@@ -1,5 +1,3 @@
-use handlevaktenDB;
-
 INSERT INTO categories (category_id, category_name, depth)
 VALUES
     (1, 'Barneprodukter', -1),

@@ -1,4 +1,5 @@
 import os
+import math 
 """
 Vector search helpers for product semantic search.
 
@@ -24,6 +25,22 @@ def get_model():
             "sentence-transformers/all-MiniLM-L6-v2"
         )
     return _model
+
+def encode_with_normalization(model, texts):
+    try:
+        vectors = model.encode(texts, normalize_embeddings=True)
+    except TypeError:
+        vectors = model.encode(texts)
+        if hasattr(vectors, "tolist"):
+            vectors = vectors.tolist()
+
+        normalized = []
+        for v in vectors:
+            norm = math.sqrt(sum(x * x for x in v)) or 1.0
+            normalized.append([x / norm for x in v])
+        return normalized
+
+    return vectors.tolist() if hasattr(vectors, "tolist") else vectors
     
 # Initialize database
 VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
@@ -93,7 +110,7 @@ def index_products(products):
     # normalize_embeddings=True makes similarity comparisons more stable
     # for cosine-like matching. Similarity determined just by a vector's 
     # direction rather than its length
-    embeddings = model.encode(documents, normalize_embeddings=True).tolist()
+    embeddings = encode_with_normalization(model, documents)
 
     collection.upsert(
         ids = ids,
@@ -114,7 +131,7 @@ def search_product_ids(query, limit=50, min_similarity=0.25):
     Returns:
         A list of product IDs sorted by relevance.
     """
-    query_embedding = model.encode([query], normalize_embeddings=True).tolist()
+    query_embedding = query_embedding = encode_with_normalization(model, [query])
 
     # Retrieve nearest vector from the database
     result = collection.query(

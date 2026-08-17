@@ -24,12 +24,12 @@ def get_model():
             "sentence-transformers/all-MiniLM-L6-v2"
         )
     return _model
-
+    
 # Initialize database
 VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
 client = chromadb.PersistentClient(path=VECTOR_STORE_PATH)
 collection = client.get_or_create_collection(name="products")
-model = get_model()
+model = os.environ.get("SENTENCE_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
 def make_document(product_name, description, category_name=""):
     """

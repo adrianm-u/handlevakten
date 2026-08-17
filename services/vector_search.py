@@ -1,5 +1,3 @@
-import os
-import math 
 """
 Vector search helpers for product semantic search.
 
@@ -14,6 +12,8 @@ The module uses:
 """
 import chromadb;
 from sentence_transformers import SentenceTransformer
+import os
+import math 
 
 _model = None
 
@@ -44,9 +44,10 @@ def encode_with_normalization(model, texts):
     
 # Initialize database
 VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
+MODEL_NAME = os.environ.get("SENTENCE_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 client = chromadb.PersistentClient(path=VECTOR_STORE_PATH)
 collection = client.get_or_create_collection(name="products")
-model = os.environ.get("SENTENCE_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+model = SentenceTransformer(MODEL_NAME)
 
 def make_document(product_name, description, category_name=""):
     """

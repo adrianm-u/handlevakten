@@ -36,7 +36,19 @@ def encode_with_normalization(texts):
         return normalized
 
     return vectors.tolist() if hasattr(vectors, "tolist") else vectors
-    
+
+@lru_cache(maxsize=200)
+def _encode_query(query):
+    """
+    Cache query embeddings so repeated/similar searches skip the
+    (relatively expensive) SentenceTransformer encode step.
+
+    Returns a tuple (hashable, cache-friendly) representation of the
+    normalized embedding vector for a single query string.
+    """
+    embedding = encode_with_normalization([query])[0]
+    return tuple(embedding)
+
 # Initialize database
 VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
 MODEL_NAME = os.environ.get("SENTENCE_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
@@ -126,7 +138,7 @@ def search_product_ids(query, limit=50, min_similarity=0.25):
     Returns:
         A list of product IDs sorted by relevance.
     """
-    query_embedding = encode_with_normalization([query])
+    query_embedding = [list(_encode_query(query))]
 
     # Retrieve nearest vector from the database
     result = collection.query(

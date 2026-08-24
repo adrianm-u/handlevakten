@@ -16,13 +16,13 @@ app = Flask(__name__)
 # Application config - read from environment for production readiness
 # Set environment variables: DATABASE_USER, DATABASE_PASSWORD, DATABASE_DB, DATABASE_HOST
 app.config["DATABASE_USER"] = os.environ.get("DATABASE_USER", "root")
-app.config["DATABASE_PASSWORD"] = os.environ.get("DATABASE_PASSWORD", "password")
+app.config["DATABASE_PASSWORD"] = os.environ.get("DATABASE_PASSWORD", "candyestefoartecute")
 app.config["DATABASE_DB"] = os.environ.get("DATABASE_DB", "handlevaktenDB")
 app.config["DATABASE_HOST"] = os.environ.get("DATABASE_HOST", "localhost")
 # Secret key should be set in environment in production
 app.secret_key = os.environ.get("SECRET_KEY", "change_this_in_dev")
 # Debug controlled via environment variable; default False for safety
-app.debug = os.environ.get("FLASK_DEBUG", "False").lower() in ("1", "true", "yes")
+app.debug = os.environ.get("FLASK_DEBUG", "FALSE").lower() in ("1", "true", "yes")
 
 
 def get_banner_slides():
@@ -170,7 +170,6 @@ def teardown_db(error):
     """Closes the database at the end of the request."""
     db = getattr(g, '_database', None)
     if db is not None:
-        print("close connection")
         db.close()
 
 
@@ -193,7 +192,7 @@ def products():
     db = get_db()
     cur = db.cursor()
     category_id, error = parse_non_negative_int_arg("categoryID", default=0)
-    sort = request.args.get("sort", "name_asc")
+    sort = request.args.get("sort", "relevance")
 
     if error:
         return json_error(error, 400)
@@ -302,7 +301,7 @@ def api_products():
     """
     offset, error = parse_non_negative_int_arg("offset", default=0)
     category_id, error = parse_non_negative_int_arg("categoryID", default=0)
-    sort = request.args.get("sort", "name_asc")
+    sort = request.args.get("sort", "relevance")
 
     if error:
         return json_error(error, 400)
@@ -407,14 +406,14 @@ def search_products():
         sort - how the final results should be ordered
     """
     query = request.args.get("q", "").strip()
-    sort = request.args.get("sort", "name_asc")
+    sort = request.args.get("sort", "relevance")
 
     db = get_db()
     cur = db.cursor()
 
     try:
         # Find the most relevant product IDs using the vector database
-        product_ids = hybrid_search_product_ids(query, limit=100)
+        product_ids = hybrid_search_product_ids(query, cur, limit=100)
 
         if not product_ids:
             return jsonify([])
@@ -450,15 +449,19 @@ def search_products():
                 })
 
         # SQL doesn't keep ChromaDBs ranking order
-        # Therefore, product_ids is used to define ranking order
+        # Therefore, product_ids are used to define ranking order
         ordered_products = [
             products[product_id]
             for product_id in product_ids
             if product_id in products
         ]
+        print("Sort er:", sort)
+        if sort == "relevance":
+            final_products = ordered_products
+        else:
+            final_products = sort_products(ordered_products, sort)
 
-        return jsonify(sort_products(ordered_products, sort))
-
+        return jsonify(final_products)
 
     finally:
         cur.close()

@@ -6,8 +6,8 @@ const articleBox = document.getElementById("article-box");
 const loadMoreButton = document.getElementById("load-more-products");
 const banner = document.querySelector(".banner");
 
-const sort_storage_key = "handlevakten_sort_preference";
-const default_sort = "name_asc";
+const sort_storage_key = "handlevakten_sort_preference_v2";
+const default_sort = "relevance";
 
 let timer = null;
 

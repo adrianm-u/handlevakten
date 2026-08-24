@@ -14,19 +14,14 @@ import chromadb;
 from sentence_transformers import SentenceTransformer
 import os
 import math 
+from functools import lru_cache
 
-_model = None
-
+@lru_cache(maxsize=1)
 def get_model():
-    global _model
-    if _model is None:
-        from sentence_transformers import SentenceTransformer
-        _model = SentenceTransformer(
-            "sentence-transformers/all-MiniLM-L6-v2"
-        )
-    return _model
+    return SentenceTransformer(MODEL_NAME)
 
-def encode_with_normalization(model, texts):
+def encode_with_normalization(texts):
+    model = get_model()
     try:
         vectors = model.encode(texts, normalize_embeddings=True)
     except TypeError:
@@ -44,10 +39,9 @@ def encode_with_normalization(model, texts):
     
 # Initialize database
 VECTOR_STORE_PATH = os.environ.get("VECTOR_STORE_PATH", "vector_store")
-MODEL_NAME = os.environ.get("SENTENCE_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+MODEL_NAME = os.environ.get("SENTENCE_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 client = chromadb.PersistentClient(path=VECTOR_STORE_PATH)
 collection = client.get_or_create_collection(name="products")
-model = SentenceTransformer(MODEL_NAME)
 
 def make_document(product_name, description, category_name=""):
     """
@@ -111,7 +105,7 @@ def index_products(products):
     # normalize_embeddings=True makes similarity comparisons more stable
     # for cosine-like matching. Similarity determined just by a vector's 
     # direction rather than its length
-    embeddings = encode_with_normalization(model, documents)
+    embeddings = encode_with_normalization(documents)
 
     collection.upsert(
         ids = ids,
@@ -132,7 +126,7 @@ def search_product_ids(query, limit=50, min_similarity=0.25):
     Returns:
         A list of product IDs sorted by relevance.
     """
-    query_embedding = query_embedding = encode_with_normalization(model, [query])
+    query_embedding = encode_with_normalization([query])
 
     # Retrieve nearest vector from the database
     result = collection.query(
@@ -152,14 +146,14 @@ def search_product_ids(query, limit=50, min_similarity=0.25):
     for product_id, distance in zip(result["ids"][0], distances):
         # ChromaDB returns distance (0=identical, 1=opposite)
         # Lower distance = better match
-        similarity = 1 - distance
+        similarity = 1 - (distance / 2) # Chroma default is squared Euclidean distance
         if similarity >= min_similarity:
             product_ids.append(int(product_id))
 
     return product_ids
 
 
-def hybrid_search_product_ids(query, limit=50, min_similarity=0.25):
+def hybrid_search_product_ids(query, cur, limit, min_similarity=0.25):
     """
     Hybrid search: exact keyword matching + semantic search.
     Returns best matches from both approaches combined.
@@ -167,24 +161,27 @@ def hybrid_search_product_ids(query, limit=50, min_similarity=0.25):
     Returns:
         List of product IDs ordered by relevance (keywords first, then semantic).
     """
-    query_lower = query.lower()
-    keyword_matches = []
-    
-    try:
-        # Get ALL products from vector DB for keyword matching
-        total_products = collection.count()
-        fetch_limit = min(total_products, 50000) 
-        all_products = collection.get(limit=fetch_limit)  # Get many products
-        
-        # Exact keyword matching
-        for product_id, metadata in zip(all_products['ids'], all_products['metadatas']):
-            product_name = metadata.get('product_name', '').lower()
-            # Exact substring match (highest priority)
-            if query_lower in product_name or product_name in query_lower:
-                keyword_matches.append(int(product_id))
-    
-    except Exception as e:
-        print(f"Keyword search failed: {e}")
+    query_lower = query.strip().lower()
+    if not query_lower or limit <= 0:
+        return []
+
+    keyword_limit = max(1, int(limit * 0.6))
+    cur.execute(
+        """
+        SELECT product_id
+        FROM products
+        WHERE LOWER(product_name) LIKE %s
+        ORDER BY
+            CASE
+                WHEN LOWER(product_name) = %s THEN 0
+                WHEN LOWER(product_name) LIKE %s THEN 1
+                ELSE 2
+            END,
+            CHAR_LENGTH(product_name)
+        LIMIT %s
+        """, (f"%{query_lower}%", query_lower, f"{query_lower}%", keyword_limit)
+    )
+    keyword_matches = [row[0] for row in cur.fetchall()]
     
     # Get semantic matches
     semantic_ids = search_product_ids(query, limit, min_similarity)

@@ -1,7 +1,7 @@
 from flask import Flask, render_template, g, request, session, flash, redirect, url_for, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from services.sync_database import sync_products_from_api
-from services.vector_search import hybrid_search_product_ids
+from services.keyword_search import search_product_ids
 import mysql.connector
 import re
 import os
@@ -178,8 +178,7 @@ def cli_sync():
     """Flask CLI command for starting the products synchronization from the terminal."""
     db = get_db()
     cur = db.cursor(buffered=True)
-    vector_cur = db.cursor(dictionary=True)
-    sync_products_from_api(db, cur, vector_cur)
+    sync_products_from_api(db, cur)
 
 
 @app.route('/')
@@ -285,6 +284,12 @@ def products():
         return render_error("Error querying data", 500)
     finally:
         cur.close()
+
+
+@app.route("/about")
+def about():
+    """Render information about Handlevakten and the project."""
+    return render_template("about.html")
 
 
 @app.route('/api/products')
@@ -412,8 +417,7 @@ def search_products():
     cur = db.cursor()
 
     try:
-        # Find the most relevant product IDs using the vector database
-        product_ids = hybrid_search_product_ids(query, cur, limit=100)
+        product_ids = search_product_ids(query, cur, limit=100)
 
         if not product_ids:
             return jsonify([])

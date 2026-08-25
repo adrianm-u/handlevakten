@@ -146,20 +146,8 @@ uv run python app.py
 
 
 ## Functionalities
-### 1. Hybrid search: Exact keyword match and vector database for semantic search
-This webapplication uses a ChromaDB vector database for improved product discovery. Instead of relying only on exact keyword matching, product data is converted into embeddings using a sentence-transformer model and stored in a persistent ChromaDB collection. 
-Each product document is built from useful text fields such as the product name, description, and category, which gives the search system more context and makes it better at understanding what the user is actually looking for. The vector DB currently contains about 33,000+ product texts after sync.
-The webpage doesn't rely only on the semantic results,  instead it combines exact keyword matching and semantic search, returning best matches from both approaches combined. 
-
-Relevant files: ```services/vector_search.py```
-
-Search and sorting are split between JavaScript and the backend. Product matching is performed by the backend because semantic search depends on the Chroma vector database and product data stored in MySQL. JavaScript controls the search UI, debounces input, stores the selected sort mode in localStorage, sends AJAX requests, and uses the returned product list as the source of truth for rendering the visible products.
-
-Benefits of using a hybrid search approach in ```handlevakten``` are as follows:
-- exact matches rank first, as these have a 100% precision
-- support of semantic product search
-- search feature becomes more flexible
-- ```handlevakten``` has a better foundation for scaling product discovery
+### 1. Keyword search
+The application searches product names in MySQL and ranks exact and partial keyword matches. Search and sorting are split between JavaScript and the backend. JavaScript controls the search UI, debounces input, stores the selected sort mode in localStorage, sends AJAX requests, and uses the returned product list as the source of truth for rendering the visible products.
 
 ### 2. Use of external API
 ```Handlevakten``` uses the Kassal.app API to fetch various products and product data. This allows the webapplication to scale better, as there is not a need for manually inserting the large quantities of data required for a webapplication like this.
@@ -220,7 +208,7 @@ The application uses resource-based routes where possible. Product and wishlist 
   Returns products as JSON. Supports pagination, sorting, and optional category filtering.
 
 - `GET /api/products/search?q=bananer&sort=price_asc`  
-  Returns product search results as JSON. Uses hybrid search with keyword matching and semantic vector search.
+  Returns product search results as JSON using MySQL keyword matching.
 
 ### Authentication and Account
 

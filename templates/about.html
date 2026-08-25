@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<main class="content about-page">
+    <div class="about-content">
+        <section class="about-hero">
+            <p class="banner_eyebrow">Handlevakten</p>
+            <h1>Om oss</h1>
+            <p>
+                Handlevakten gjør det enklere å sammenligne dagligvarepriser og
+                finne produktene du trenger, på ett sted.
+            </p>
+        </section>
+
+        <section class="about-section">
+            <h2>Hva er Handlevakten?</h2>
+            <p>
+                Handlevakten er en webapplikasjon for å søke etter dagligvarer,
+                sammenligne priser mellom butikker og planlegge innkjøp. Målet er
+                å gjøre det raskere å få oversikt før du handler.
+            </p>
+        </section>
+
+        <div class="about-grid">
+            <section class="about-section">
+                <h2>Dette kan du gjøre</h2>
+                <ul class="about-list">
+                    <li>Søke etter produkter med nøkkelord.</li>
+                    <li>Sammenligne tilgjengelige butikkpriser.</li>
+                    <li>Sortere produkter etter navn eller pris.</li>
+                    <li>Lagre produkter i personlige ønskelister.</li>
+                </ul>
+            </section>
+
+            <section class="about-section">
+                <h2>Datagrunnlag</h2>
+                <p>
+                    Produkt- og prisinformasjonen hentes fra Kassal.app sitt
+                    eksterne API og synkroniseres med Handlevakten sin database.
+                    Informasjonen kan derfor endre seg når dataene oppdateres.
+                </p>
+            </section>
+        </div>
+
+        <section class="about-section">
+            <h2>Om prosjektet</h2>
+            <p>
+                Prosjektet er utviklet som en del av kurset DAT130 Web Programming
+                and Databases. Applikasjonen bruker Flask og MySQL på backend,
+                mens HTML, CSS og JavaScript brukes til brukergrensesnittet.
+            </p>
+        </section>
+    </div>
+</main>
+{% endblock %}

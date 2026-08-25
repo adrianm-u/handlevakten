@@ -1,9 +1,8 @@
 import requests
 import time
-from services.vector_search import index_products
 import os
 
-def sync_products_from_api(db, cur, vector_cur):
+def sync_products_from_api(db, cur):
     """Fetches paginated product data from the Kassal API and stores it in the local database,
     updating existing rows when the same product already exists."""
 
@@ -210,28 +209,9 @@ def sync_products_from_api(db, cur, vector_cur):
                 # f.ex. when data has no price values
                 print("Two consecutive empty pages, stopping sync.")
                 break
-            params["page"] += 1
         else:
             consecutive_empty = 0
 
-        # Update vector database
-        if products_to_update:
-            placeholders = ", ".join(["%s"] * len(products_to_update))
-            vector_cur.execute(f"""
-            SELECT
-                p.product_id,
-                p.product_name,
-                p.description,
-                c.category_name
-            FROM products p
-            LEFT JOIN categories c ON c.category_id = p.category_id
-            WHERE p.ean IN ({placeholders})
-            """, tuple(products_to_update))
-
-            products = vector_cur.fetchall()
-            index_products(products)
-
-            params["page"] += 1
+        params["page"] += 1
 
     cur.close()
-    vector_cur.close()
